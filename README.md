@@ -10,16 +10,23 @@ needed after the first load. All data is saved privately in the browser.
 
 ## What it does
 
-- **Closet** — add every piece of clothing (name, type, colour, pattern,
-  season, optional photo). Mark things ✨ clean or 🧺 in‑the‑wash. Search,
-  filter and favourite ★.
 - **Studio** — a paper‑doll model wears your outfit. Tap pieces to dress her,
   hit **🎲 Surprise me** for an auto‑outfit (only from *clean* clothes),
   🔒 lock pieces you like and reshuffle the rest.
-- **Outfits** — save looks you love and try them on again any time.
+- **Café ☕** — the whole cast hangs out in a cute café. Hand them coffee or
+  matcha, hit **💬 Let them gossip** and they compliment each other's looks,
+  **🎲 New looks** to restyle everyone. Their outfits come from your Looks.
+- **Closet** — add every piece of clothing (name, type, colour, pattern,
+  season, optional photo). Mark things ✨ clean or 🧺 in‑the‑wash. Search,
+  filter and favourite ★. Comes pre‑loaded with a big starter wardrobe.
+- **Looks** — a dozen ready‑made outfits to try on in one tap, plus any you save.
 - **Laundry** — see what's waiting to be washed; one tap to wash it all.
-- **Models** — several illustrated models (different skin tones, hairstyles,
-  hair colours) — fully editable, and you can add your own.
+- **Cast** — illustrated models you fully control: **body type** (femme / masc),
+  skin tone, **19 hairstyles**, hair & eye colour, **facial hair**, and a whole
+  **💄 makeup studio** (lipstick, eyeshadow, lashes, blush, sparkle). Ships with
+  five characters — including Théo — and you can add your own.
+- **🎵 Music** — tap the floating note for a sweet looping tune (it's synthesised
+  in the browser, so no files and it works offline).
 
 ## How to run it
 

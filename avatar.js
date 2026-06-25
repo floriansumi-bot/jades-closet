@@ -87,24 +87,33 @@ function both(inner) { return inner + mirrored(inner); }
  * ===================================================================== */
 function body(model) {
   const skin = model.skin;
+  const masc = model.bodyType === "masc";
   const sk = `fill="${skin}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"`;
 
   const leg = `<path d="M112,312 C116,360 118,412 124,498 L142,498 C150,412 151,360 150,316 Z" ${sk}/>`;
   const foot = `<path d="M122,498 C118,506 118,514 126,517 L150,517 L150,498 Z" ${sk}/>`;
-  const arm = `<path d="M110,168 C98,206 92,254 92,300 C92,310 104,312 108,304 C116,258 122,212 128,182 Z" ${sk}/>`;
+  const arm = masc
+    ? `<path d="M108,166 C95,206 89,256 90,302 C90,312 105,314 110,305 C118,258 124,210 131,182 Z" ${sk}/>`
+    : `<path d="M110,168 C98,206 92,254 92,300 C92,310 104,312 108,304 C116,258 122,212 128,182 Z" ${sk}/>`;
   const hand = `<circle cx="99" cy="306" r="11" ${sk}/>`;
 
-  const torso = `<path d="M108,158
-    C103,188 108,236 126,270
-    C118,290 113,302 112,314
-    L188,314
-    C187,302 182,290 174,270
-    C192,236 197,188 192,158
-    C170,150 130,150 108,158 Z" ${sk}/>`;
+  // masc: broader shoulders, straighter waist, narrower hips
+  const torso = masc
+    ? `<path d="M101,156 C98,196 104,252 116,300 C115,305 114,310 114,314
+        L186,314 C186,310 185,305 184,300 C196,252 202,196 199,156
+        C172,147 128,147 101,156 Z" ${sk}/>`
+    : `<path d="M108,158 C103,188 108,236 126,270 C118,290 113,302 112,314
+        L188,314 C187,302 182,290 174,270 C192,236 197,188 192,158
+        C170,150 130,150 108,158 Z" ${sk}/>`;
 
-  const neck = `<path d="M138,120 L162,120 L162,150 C162,160 138,160 138,150 Z" ${sk}/>`;
-  // soft chin/jaw shadow under the head
-  const head = `<ellipse cx="150" cy="84" rx="37" ry="43" ${sk}/>`;
+  const neck = masc
+    ? `<path d="M135,118 L165,118 L165,150 C165,160 135,160 135,150 Z" ${sk}/>`
+    : `<path d="M138,120 L162,120 L162,150 C162,160 138,160 138,150 Z" ${sk}/>`;
+  // masc head has a squarer jaw
+  const head = masc
+    ? `<path d="M114,72 C114,49 131,42 150,42 C169,42 186,49 186,72
+        C186,100 177,126 150,128 C123,126 114,100 114,72 Z" ${sk}/>`
+    : `<ellipse cx="150" cy="84" rx="37" ry="43" ${sk}/>`;
   const ears = both(`<ellipse cx="115" cy="86" rx="7" ry="10" ${sk}/>`);
 
   return `
@@ -121,41 +130,92 @@ function body(model) {
 /* =====================================================================
  * FACE + HAIR
  * ===================================================================== */
+/* makeup lives on model.makeup = {lip, blush, shadow, lashes, brow, sparkle} —
+ * all optional, sensible defaults. Works on any body type. */
 function face(model) {
+  const mk = model.makeup || {};
   const eye = model.eyes || "#4a3b42";
-  const lash = OUTLINE;
+  const lipC = mk.lip || "#d97a90";
+  const blushC = mk.blush || BLUSH;
+  const blushO = mk.blush ? 0.6 : 0.42;
+  const browC = shade(model.hairColor || "#5b3a29", -0.05);
+  const lashesOn = mk.lashes !== false;
+
+  const shadow = mk.shadow
+    ? both(`<path d="M127,82 Q135,75 143,81" fill="none" stroke="${mk.shadow}" stroke-width="4.5" stroke-linecap="round" opacity=".55"/>`)
+    : "";
+  const brow = both(`<path d="M126,75 q8,-3 15,0" fill="none" stroke="${browC}" stroke-width="${mk.brow ? 3.6 : 2.4}" stroke-linecap="round"/>`);
   const leftEye = `
-    <g>
-      <ellipse cx="135" cy="86" rx="5.5" ry="7" fill="#fff"/>
-      <circle cx="135" cy="88" r="4.2" fill="${eye}"/>
-      <circle cx="136.5" cy="86" r="1.4" fill="#fff"/>
-      <path d="M128,80 q7,-5 14,0" fill="none" stroke="${lash}" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M126,74 q8,-3 15,1" fill="none" stroke="${lash}" stroke-width="2" stroke-linecap="round"/>
-    </g>`;
-  const blush = both(`<ellipse cx="124" cy="100" rx="8" ry="5" fill="${BLUSH}" opacity=".55"/>`);
+    <ellipse cx="135" cy="86" rx="5.6" ry="7.2" fill="#fff"/>
+    <circle cx="135" cy="88" r="4.3" fill="${eye}"/>
+    <circle cx="136.7" cy="86" r="1.6" fill="#fff"/>
+    ${lashesOn ? `<path d="M128,80 q7,-5 14,0" fill="none" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
+       <path d="M128,88 q-4,1 -6,-2" fill="none" stroke="${OUTLINE}" stroke-width="2" stroke-linecap="round"/>` : ""}`;
+  const blush = both(`<ellipse cx="124" cy="100" rx="8.5" ry="5" fill="${blushC}" opacity="${blushO}"/>`);
   const nose = `<path d="M150,92 q3,5 -1,8" fill="none" stroke="${OUTLINE}" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>`;
-  const mouth = `<path d="M142,108 q8,7 16,0" fill="none" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const lips = `<path d="M142,108 q8,7 16,0 q-8,2 -16,0 Z" fill="${BLUSH}" opacity=".8"/>`;
-  return `${blush}${both(leftEye)}${nose}${lips}${mouth}`;
+  const lips = `<path d="M141,108 q9,8 18,0 q-9,3 -18,0 Z" fill="${lipC}"/>
+    <path d="M147,107 q3,-2 6,0" fill="none" stroke="${shade(lipC,0.3)}" stroke-width="1.2" opacity=".7"/>`;
+  const mouth = `<path d="M141,108 q9,7 18,0" fill="none" stroke="${shade(lipC,-0.35)}" stroke-width="1.8" stroke-linecap="round"/>`;
+  const sparkle = mk.sparkle
+    ? `<g fill="#fff8"><path d="M119,71 l1.6,3.2 3.2,1.6 -3.2,1.6 -1.6,3.2 -1.6,-3.2 -3.2,-1.6 3.2,-1.6 Z"/>
+        <path d="M181,77 l1.3,2.6 2.6,1.3 -2.6,1.3 -1.3,2.6 -1.3,-2.6 -2.6,-1.3 2.6,-1.3 Z"/></g>` : "";
+  return `${shadow}${brow}${both(leftEye)}${nose}${blush}${lips}${mouth}${sparkle}`;
+}
+
+/* optional facial hair for masc-presenting models */
+function facialHair(model) {
+  const fh = model.facialHair;
+  if (!fh || fh === "none") return "";
+  const c = shade(model.hairColor || "#3b2f2a", -0.05);
+  if (fh === "stubble")
+    return `<path d="M118,104 C118,126 138,134 150,134 C162,134 182,126 182,104
+      C178,118 166,124 150,124 C134,124 122,118 118,104 Z" fill="${c}" opacity=".28"/>
+      <path d="M140,106 q10,6 20,0 q-3,4 -10,4 q-7,0 -10,-4 Z" fill="${c}" opacity=".3"/>`;
+  if (fh === "moustache")
+    return `<path d="M139,106 q11,6 22,0 q-3,5 -11,5 q-8,0 -11,-5 Z" fill="${c}" stroke="${OUTLINE}" stroke-width="1.4"/>`;
+  // beard
+  return `<path d="M116,98 C116,130 136,142 150,142 C164,142 184,130 184,98
+    C184,118 168,128 150,128 C132,128 116,118 116,98 Z" fill="${c}" stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M139,106 q11,6 22,0 q-3,5 -11,5 q-8,0 -11,-5 Z" fill="${c}"/>`;
+}
+
+/* a cute take-away drink in the model's hand (café scene) */
+function drinkProp(type) {
+  if (!type) return "";
+  const cx = 203;
+  if (type === "matcha")
+    return `<g stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round">
+      <path d="M${cx - 12},298 L${cx + 12},298 L${cx + 9},325 L${cx - 9},325 Z" fill="#eafaf3"/>
+      <path d="M${cx - 11},306 L${cx + 11},306 L${cx + 9},325 L${cx - 9},325 Z" fill="#9ccc79" stroke="none"/>
+      <path d="M${cx - 13},298 Q${cx},289 ${cx + 13},298 Z" fill="#d8f0e2"/>
+      <rect x="${cx - 1.5}" y="283" width="4" height="18" rx="2" fill="#f48fb1" stroke="none"/>
+    </g>`;
+  return `<g stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round">
+    <path d="M${cx - 12},301 L${cx + 12},301 L${cx + 9},325 L${cx - 9},325 Z" fill="#dcb487"/>
+    <path d="M${cx - 13},297 L${cx + 13},297 L${cx + 12},302 L${cx - 12},302 Z" fill="#c79a63"/>
+    <path d="M${cx - 9},290 L${cx + 9},290 L${cx + 8},297 L${cx - 8},297 Z" fill="#c79a63"/>
+    <path d="M${cx - 11},309 L${cx + 11},309 L${cx + 10},319 L${cx - 10},319 Z" fill="#caa06f" stroke="none"/>
+    <path d="M${cx - 3.5},313 l2.5,3 4.5,-6" fill="none" stroke="#9c5f30" stroke-width="1.8" stroke-linecap="round"/>
+  </g>`;
 }
 
 function hairBack(model) {
   const c = model.hairColor;
   const hc = `fill="${c}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"`;
+  const longBack = `<path d="M112,70 C100,120 96,200 108,250 C120,235 126,210 124,180
+    C150,200 150,200 176,180 C174,210 180,235 192,250
+    C204,200 200,120 188,70 C170,48 130,48 112,70 Z" ${hc}/>`;
   switch (model.hairStyle) {
     case "long":
-      return `<path d="M112,70 C100,120 96,200 108,250 C120,235 126,210 124,180
-        C150,200 150,200 176,180 C174,210 180,235 192,250
-        C204,200 200,120 188,70 C170,48 130,48 112,70 Z" ${hc}/>`;
+    case "halfup":
+    case "curtain":
+      return longBack;
     case "wavy":
       return `<path d="M110,72 C96,130 100,210 92,255 C112,250 122,222 122,196
         C150,212 150,212 178,196 C178,222 188,250 208,255 C200,210 204,130 190,72 Z" ${hc}/>`;
     case "curly":
     case "afro":
       return `<circle cx="150" cy="78" r="60" ${hc}/>`;
-    case "bun":
-    case "pony":
-      return "";
     default:
       return "";
   }
@@ -165,13 +225,34 @@ function hairFront(model) {
   const c = model.hairColor;
   const hc = `fill="${c}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"`;
   const hl = shade(c, 0.25);
+  const longFront = `<path d="M113,82 C110,52 132,38 150,38 C168,38 190,52 187,82
+    C184,70 176,62 168,60 C172,72 170,84 170,84 C160,70 150,68 150,68
+    C150,68 140,70 130,84 C130,84 128,72 132,60 C124,62 116,70 113,82 Z" ${hc}/>
+    <path d="M150,42 C166,42 180,54 182,72" fill="none" stroke="${hl}" stroke-width="3" stroke-linecap="round"/>`;
   switch (model.hairStyle) {
     case "long":
     case "wavy":
-      return `<path d="M113,82 C110,52 132,38 150,38 C168,38 190,52 187,82
-        C184,70 176,62 168,60 C172,72 170,84 170,84 C160,70 150,68 150,68
-        C150,68 140,70 130,84 C130,84 128,72 132,60 C124,62 116,70 113,82 Z" ${hc}/>
-        <path d="M150,42 C166,42 180,54 182,72" fill="none" stroke="${hl}" stroke-width="3" stroke-linecap="round"/>`;
+      return longFront;
+    case "halfup":
+      return `${longFront}<circle cx="150" cy="35" r="11" ${hc}/>
+        <path d="M138,40 Q150,30 162,40 Q150,46 138,40 Z" ${hc}/>`;
+    case "curtain":
+      return `<path d="M113,84 C112,50 132,38 150,38 C168,38 188,50 187,84
+        C184,68 176,60 168,60 C166,80 158,94 150,98 L150,64 L150,98
+        C142,94 134,80 132,60 C124,60 116,68 113,84 Z" ${hc}/>`;
+    case "spacebuns":
+      return `<path d="M116,84 C112,52 132,42 150,42 C168,42 188,52 184,84
+        C182,72 174,64 168,64 C172,72 170,80 170,80 C160,68 150,68 150,68
+        C140,68 130,72 130,80 C130,80 128,72 132,64 C126,64 118,72 116,84 Z" ${hc}/>
+        ${both(`<circle cx="118" cy="46" r="15" ${hc}/>`)}`;
+    case "braids":
+      return `<path d="M116,86 C112,52 132,42 150,42 C168,42 188,52 184,86
+        C182,72 174,64 168,64 C172,72 170,82 170,82 C160,68 150,66 150,66
+        C140,66 130,72 130,82 C130,82 128,72 132,64 C126,64 118,72 116,86 Z" ${hc}/>
+        ${both(`<g ${hc}><ellipse cx="106" cy="150" rx="13" ry="16"/><ellipse cx="104" cy="180" rx="13" ry="16"/>
+          <ellipse cx="103" cy="210" rx="12" ry="15"/><ellipse cx="102" cy="238" rx="11" ry="14"/>
+          <ellipse cx="101" cy="264" rx="9" ry="12"/></g>
+          <path d="M99,278 q4,8 -2,12 M99,278 q-4,8 2,12" fill="${c}" stroke="${OUTLINE}" stroke-width="1.5"/>`)}`;
     case "bob":
       return `<path d="M110,92 C104,52 130,40 150,40 C170,40 196,52 190,92
         C190,108 184,120 178,126 C182,100 178,76 178,76 C168,66 150,66 150,66
@@ -204,6 +285,32 @@ function hairFront(model) {
       // handled as headwear-like wrap; draw a soft cap so no bare scalp shows
       return `<path d="M112,92 C108,50 132,40 150,40 C168,40 192,50 188,92
         C188,92 150,80 112,92 Z" fill="${shade(c,0.1)}" stroke="${OUTLINE}" stroke-width="2.5"/>`;
+    case "shortmasc":
+      return `<path d="M114,82 C112,48 132,40 150,40 C168,40 188,48 186,82
+        C184,66 176,58 168,58 C176,66 176,74 176,74 C166,62 150,62 150,62
+        C140,62 126,66 120,76 C120,72 117,76 114,82 Z" ${hc}/>
+        <path d="M150,46 C166,46 178,56 181,72" fill="none" stroke="${hl}" stroke-width="2.5" stroke-linecap="round"/>`;
+    case "fade":
+      return `${both(`<path d="M114,88 C114,80 117,74 120,72 L121,102 C117,100 114,94 114,88 Z" fill="${shade(c,0.4)}"/>`)}
+        <path d="M118,78 C116,46 132,40 150,40 C168,40 184,46 182,78
+        C180,62 172,56 164,56 C172,64 172,70 172,70 C160,58 140,58 128,70
+        C128,70 128,64 136,56 C128,56 120,62 118,78 Z" ${hc}/>`;
+    case "quiff":
+      return `<path d="M116,80 C110,40 132,32 150,34 C150,34 152,26 160,26
+        C152,38 158,42 158,42 C170,42 182,54 182,80 C180,62 172,56 164,56
+        C172,64 172,70 172,70 C160,58 140,58 128,70 C126,64 120,66 116,80 Z" ${hc}/>`;
+    case "curlymasc":
+      return `<g ${hc}><circle cx="126" cy="56" r="13"/><circle cx="150" cy="48" r="14"/>
+        <circle cx="174" cy="56" r="13"/><circle cx="116" cy="72" r="11"/><circle cx="184" cy="72" r="11"/>
+        <circle cx="138" cy="50" r="11"/><circle cx="162" cy="50" r="11"/></g>`;
+    case "manbun":
+      return `<circle cx="150" cy="38" r="12" ${hc}/>
+        <path d="M116,80 C114,50 132,42 150,42 C168,42 186,50 184,80
+        C182,66 174,58 166,58 C172,66 172,72 172,72 C160,60 140,60 128,72
+        C128,72 128,66 134,58 C126,58 118,66 116,80 Z" ${hc}/>`;
+    case "buzz":
+      return `<path d="M116,82 C115,52 132,46 150,46 C168,46 185,52 184,82
+        C182,70 174,64 150,64 C126,64 118,70 116,82 Z" fill="${shade(c,0.12)}" stroke="${OUTLINE}" stroke-width="2"/>`;
     default:
       return "";
   }
@@ -407,7 +514,9 @@ function renderAvatar(model, outfit, itemsById, opts = {}) {
     ${dressEl}
     ${outerGarment(get("outerwear"))}
     ${accessoryGarment(get("accessory"))}
+    ${drinkProp(opts.drink)}
     ${face(model)}
+    ${facialHair(model)}
     ${hairFront(model)}
     ${headGarment(get("headwear"))}
   </svg>`;

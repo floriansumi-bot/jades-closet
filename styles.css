@@ -242,5 +242,58 @@ img.thumb { object-fit: cover; width: 100%; }
 }
 @media (max-width: 420px) {
   .grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
-  .navbtn { padding: 6px 10px; }
+  .navbtn { padding: 6px 7px; }
+  .navbtn span:not(.ne) { font-size: 10px; }
 }
+
+/* ===================== CAFÉ ===================== */
+.cafe-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.cafe-bar .btn { flex: 0 0 auto; }
+.cafe-scene {
+  position: relative; border: 1px solid var(--line); border-radius: 22px;
+  overflow-x: auto; overflow-y: hidden; box-shadow: var(--shadow); background: #f3d4e6;
+  -webkit-overflow-scrolling: touch;
+}
+.cafe-inner { position: relative; height: 410px; }
+.cafe-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cafe-row { position: absolute; inset: 0; display: flex; align-items: flex-end;
+  justify-content: space-around; padding: 0 8px 6px; }
+.cafe-model { position: relative; display: flex; flex-direction: column; align-items: center;
+  width: 168px; height: 100%; justify-content: flex-end; }
+.cafe-fig { width: 152px; margin-top: auto; }
+.cafe-fig .avatar-svg { height: 300px; width: auto; display: block;
+  filter: drop-shadow(0 7px 5px rgba(80, 40, 70, .18)); }
+.cafe-name { font-weight: 800; font-size: 13px; background: rgba(255, 255, 255, .85);
+  padding: 2px 11px; border-radius: 999px; margin-top: 2px; box-shadow: var(--shadow-sm); }
+.cafe-ctrls { display: flex; gap: 4px; margin-top: 6px; margin-bottom: 4px; }
+.cafe-ctrls .mini { padding: 6px 9px; min-width: 36px; flex: 0 0 auto; font-size: 14px; background: rgba(255,255,255,.92); }
+.bubble {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  background: #fff; border: 1px solid var(--line); border-radius: 15px;
+  padding: 7px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink);
+  box-shadow: var(--shadow-sm); z-index: 3; max-width: 158px; text-align: center; line-height: 1.3;
+}
+.bubble::after { content: ""; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+  border: 8px solid transparent; border-top-color: #fff; }
+.bubble.hide { display: none; }
+.cafe-hint { margin-top: 10px; }
+
+/* ===================== MUSIC BUTTON ===================== */
+.music-btn {
+  position: fixed; left: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 40;
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+  font-size: 20px; box-shadow: var(--shadow); display: grid; place-items: center; line-height: 1;
+}
+.music-btn:hover { transform: translateY(-2px); }
+.music-btn.playing { animation: notebob 1s ease-in-out infinite; }
+@keyframes notebob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(6deg); } }
+
+/* ===================== MAKEUP STUDIO (in model modal) ===================== */
+.makeup-box { margin-top: 14px; padding: 12px 14px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, #fdeef6, #fbe1ee); border: 1px solid #f3cfe3; }
+.makeup-title { font-family: "Fraunces", serif; font-weight: 600; font-size: 16px; color: var(--accent); margin: 0 0 2px; }
+.makeup-box label { margin-top: 10px; }
+.scrollchips { max-height: 108px; overflow-y: auto; padding: 2px; }
+.sw .noh { font-size: 13px; color: #b49bab; line-height: 28px; }
+.sw { position: relative; display: grid; place-items: center; }

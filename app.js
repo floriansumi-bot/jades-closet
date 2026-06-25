@@ -1,7 +1,7 @@
 /* app.js — state, persistence and UI for the Dressing Room.
  * Vanilla JS, no build step. Data lives in localStorage. */
 
-const STORE_KEY = "dressingRoom.v2";
+const STORE_KEY = "dressingRoom.v3";
 
 /* ---------- catalogue of categories / subtypes ---------- */
 const CATEGORIES = {
@@ -24,8 +24,24 @@ const SWATCHES = ["#e57373", "#f06292", "#ba68c8", "#9575cd", "#7986cb", "#64b5f
 const SKINS = ["#ffe0c4", "#f3c9a0", "#e0ac80", "#c68863", "#a06a44", "#7a4a2b"];
 const HAIRS = ["#3b2f2a", "#5b3a29", "#8a5a2b", "#c69a4c", "#e0c08a", "#222222",
   "#7a3b2e", "#b8554a", "#9b8579", "#d98ab0", "#8e7cc3", "#cfcfcf"];
-const HAIR_STYLES = ["long", "wavy", "bob", "pixie", "bun", "pony", "curly", "afro", "headscarf"];
+/* girly + masc hairstyles all in one picker — wear whatever you want 💅 */
+const HAIR_STYLES = ["long", "wavy", "curtain", "halfup", "bob", "pixie", "bun", "pony",
+  "spacebuns", "braids", "curly", "afro", "headscarf",
+  "shortmasc", "fade", "quiff", "curlymasc", "manbun", "buzz"];
 const EYES = ["#4a3b42", "#5b3a29", "#3b5a3b", "#3b5a7a", "#6b6b6b"];
+const BODY_TYPES = ["fem", "masc"];
+const FACIAL_HAIR = ["none", "stubble", "moustache", "beard"];
+const LIP_COLORS = ["#d98a82", "#e0798f", "#e84a7f", "#c0392b", "#9b3b5a", "#e8714f", "#8a5a4a", "#7a3b6a"];
+const SHADOW_COLORS = ["none", "#b06ad4", "#64b5f6", "#e8a13c", "#4db6ac", "#ef9a9a", "#9575cd", "#5a5a5a"];
+
+const CAFE_LINES = [
+  "trop chou ton outfit 💅", "SLAAAY ma go 🔥", "vas-y t'es magnifique 😻", "ce matcha >>> tout 🍵",
+  "on est des icônes 💖", "j'obsède sur tes chaussures 👠", "la serve du jour c'est TOI ✨",
+  "menteuse, t'es CANON", "okay miss thing 😌", "cette coiffure te va de ouf 😩",
+  "périodt. 💁‍♀️", "tu manges ça, toujours 🔥", "c'est giving icône", "bestie t'as TOUT compris",
+  "je te vole ce look 😩", "mère a parlé 👑", "c'est la fashion week ou quoi", "not you serving 😭✨",
+  "ta peau brille j'adore 💫", "on en reprend un ? ☕", "yasss reine 👑", "t'es LE moment 💖",
+];
 
 /* ---------- id helper (no Date.now / random needed for determinism) ---------- */
 let _seq = 0;
@@ -38,39 +54,99 @@ let state = null;
 
 function defaultState() {
   const models = [
-    { id: "m1", name: "Mara",  skin: SKINS[0], hairStyle: "long",  hairColor: HAIRS[1], eyes: EYES[1] },
-    { id: "m2", name: "Yuki",  skin: SKINS[1], hairStyle: "bob",   hairColor: HAIRS[5], eyes: EYES[0] },
-    { id: "m3", name: "Aïsha", skin: SKINS[4], hairStyle: "afro",  hairColor: HAIRS[5], eyes: EYES[1] },
-    { id: "m4", name: "Lena",  skin: SKINS[1], hairStyle: "pony",  hairColor: HAIRS[4], eyes: EYES[3] },
+    { id: "m1", name: "Mara",  skin: SKINS[0], bodyType: "fem", hairStyle: "long",  hairColor: HAIRS[1], eyes: EYES[1],
+      facialHair: "none", makeup: { lip: "#e0798f", shadow: "#b06ad4", blush: "#ef9a9a", lashes: true, sparkle: true } },
+    { id: "m2", name: "Yuki",  skin: SKINS[1], bodyType: "fem", hairStyle: "bob",   hairColor: HAIRS[5], eyes: EYES[0],
+      facialHair: "none", makeup: { lip: "#e84a7f", shadow: "#64b5f6", blush: "#ef9a9a", lashes: true } },
+    { id: "m3", name: "Aïsha", skin: SKINS[4], bodyType: "fem", hairStyle: "afro",  hairColor: HAIRS[5], eyes: EYES[1],
+      facialHair: "none", makeup: { lip: "#c0392b", shadow: "#e8a13c", blush: "#c97b6a", lashes: true, sparkle: true } },
+    { id: "m4", name: "Lena",  skin: SKINS[1], bodyType: "fem", hairStyle: "pony",  hairColor: HAIRS[4], eyes: EYES[3],
+      facialHair: "none", makeup: { lip: "#e8714f", blush: "#ef9a9a", lashes: true } },
+    { id: "m5", name: "Théo",  skin: SKINS[3], bodyType: "masc", hairStyle: "quiff", hairColor: HAIRS[0], eyes: EYES[1],
+      facialHair: "beard", makeup: { lip: "#b07a6a", blush: "#d98a7a", lashes: false } },
   ];
   const I = (name, category, subtype, color, pattern, season, fav) =>
     ({ id: uid("it"), name, category, subtype, color, pattern: pattern || "solid",
        season: season || "all", status: "clean", favorite: !!fav, timesWorn: 0, lastWorn: null, photo: null, notes: "" });
   const items = [
+    // tops
     I("White tee",          "top", "tshirt", "#ffffff", "solid", "all", true),
+    I("Green tee",          "top", "tshirt", "#7cb083", "solid", "summer"),
     I("Black tank",         "top", "tank", "#222222", "solid", "summer"),
+    I("Pink crop top",      "top", "tank", "#f48fb1", "solid", "summer", true),
+    I("Lilac cami",         "top", "cami", "#c3a6e0", "solid", "spring"),
     I("Striped blouse",     "top", "blouse", "#64b5f6", "stripes", "spring"),
+    I("White blouse",       "top", "blouse", "#fbfbf7", "solid", "all"),
+    I("Red longsleeve",     "top", "longsleeve", "#d65a5a", "solid", "all"),
     I("Cream knit sweater", "top", "sweater", "#e0c08a", "solid", "winter", true),
+    I("Mustard sweater",    "top", "sweater", "#e0a740", "solid", "fall"),
+    // bottoms
     I("Blue jeans",         "bottom", "jeans", "#5c7aa8", "solid", "all", true),
+    I("Light wash jeans",   "bottom", "jeans", "#9db6d4", "solid", "all"),
     I("Black leggings",     "bottom", "leggings", "#2b2b2b", "solid", "all"),
+    I("Beige trousers",     "bottom", "pants", "#cbb48f", "solid", "all"),
     I("Plaid skirt",        "bottom", "skirt", "#c0566a", "plaid", "fall"),
+    I("Black mini skirt",   "bottom", "skirt", "#222222", "solid", "all"),
+    I("Pleated midi skirt", "bottom", "skirt", "#b6889c", "solid", "spring"),
     I("Denim shorts",       "bottom", "shorts", "#7c9ec9", "solid", "summer"),
+    // dresses
     I("Floral sundress",    "dress", "dress", "#f06292", "floral", "summer", true),
     I("Little black dress", "dress", "dress", "#1c1c1c", "solid", "all"),
+    I("Polka dot dress",    "dress", "dress", "#e57ba0", "dots", "spring"),
+    I("Red gown",           "dress", "gown", "#c0392b", "solid", "all", true),
+    I("Sage maxi dress",    "dress", "maxi", "#a7bf94", "solid", "summer"),
+    // outerwear
     I("Camel coat",         "outerwear", "coat", "#c79a63", "solid", "winter", true),
+    I("Trench coat",        "outerwear", "coat", "#cbb48f", "solid", "fall"),
     I("Denim jacket",       "outerwear", "jacket", "#6f8fbd", "solid", "spring"),
+    I("Black leather jacket","outerwear", "jacket", "#2a2a2a", "solid", "all"),
+    I("Pink cardigan",      "outerwear", "cardigan", "#f3a6c4", "solid", "spring", true),
+    // shoes
     I("White sneakers",     "shoes", "sneakers", "#f2f2f2", "solid", "all", true),
     I("Ankle boots",        "shoes", "boots", "#5a3a2b", "solid", "fall"),
+    I("Combat boots",       "shoes", "boots", "#222222", "solid", "all"),
     I("Strappy heels",      "shoes", "heels", "#d4af37", "solid", "all"),
+    I("Tan sandals",        "shoes", "sandals", "#caa06f", "solid", "summer"),
+    I("Ballet flats",       "shoes", "flats", "#f3b8cd", "solid", "spring"),
+    // headwear
     I("Wool beanie",        "headwear", "beanie", "#9575cd", "solid", "winter"),
     I("Sun hat",            "headwear", "hat", "#e6c98a", "solid", "summer"),
+    I("Pink cap",           "headwear", "cap", "#f48fb1", "solid", "all"),
+    I("Bow headband",       "headwear", "headband", "#e84a7f", "solid", "all"),
+    // accessories
     I("Gold necklace",      "accessory", "necklace", "#d4af37", "solid", "all", true),
     I("Tote bag",           "accessory", "bag", "#b07d56", "solid", "all"),
+    I("Round glasses",      "accessory", "glasses", "#3a3a3a", "solid", "all"),
+    I("Silk scarf",         "accessory", "scarf", "#e57ba0", "floral", "fall"),
+    I("Hoop earrings",      "accessory", "earrings", "#d4af37", "solid", "all"),
+    I("Brown belt",         "accessory", "belt", "#7a4a2b", "solid", "all"),
   ];
+  const byName = {}; items.forEach(i => { byName[i.name] = i.id; });
+  const L = (name, slots) => ({
+    id: uid("of"), name, preset: true, modelId: null,
+    slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, byName[v]]).filter(([, v]) => v)),
+  });
+  const savedOutfits = [
+    L("Coffee run",    { top: "White tee", outerwear: "Denim jacket", bottom: "Blue jeans", shoes: "White sneakers", accessory: "Tote bag" }),
+    L("Brunch cutie",  { dress: "Floral sundress", shoes: "Tan sandals", headwear: "Sun hat" }),
+    L("Soirée",        { dress: "Little black dress", shoes: "Strappy heels", accessory: "Gold necklace" }),
+    L("Cozy day",      { top: "Cream knit sweater", bottom: "Beige trousers", shoes: "Ankle boots" }),
+    L("Y2K baddie",    { top: "Pink crop top", bottom: "Black mini skirt", shoes: "Combat boots", accessory: "Hoop earrings" }),
+    L("Matcha walk",   { top: "Lilac cami", outerwear: "Pink cardigan", bottom: "Light wash jeans", shoes: "Ballet flats" }),
+    L("Red carpet",    { dress: "Red gown", shoes: "Strappy heels", accessory: "Gold necklace" }),
+    L("Cool girl",     { top: "Black tank", outerwear: "Black leather jacket", bottom: "Blue jeans", shoes: "Combat boots", accessory: "Round glasses" }),
+    L("Picnic",        { dress: "Polka dot dress", shoes: "Ballet flats", headwear: "Bow headband" }),
+    L("Autumn stroll", { top: "Mustard sweater", bottom: "Plaid skirt", shoes: "Ankle boots", accessory: "Silk scarf" }),
+    L("Beach club",    { top: "Green tee", bottom: "Denim shorts", shoes: "Tan sandals", headwear: "Pink cap" }),
+    L("Boss mode",     { top: "White blouse", outerwear: "Trench coat", bottom: "Beige trousers", shoes: "Strappy heels" }),
+  ];
+  const cafe = { looks: {}, drinks: {}, lines: {} };
+  models.forEach((m, i) => { cafe.looks[m.id] = { ...savedOutfits[i % savedOutfits.length].slots }; });
+
   return {
     models, activeModelId: "m1", items,
     outfit: {}, locks: {},
-    savedOutfits: [],
+    savedOutfits, cafe,
     season: "all",
     filters: { category: "all", status: "all", search: "" },
     tab: "studio",
@@ -80,7 +156,11 @@ function defaultState() {
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) { state = JSON.parse(raw); _seq = state._seq || state.items.length + 50; return; }
+    if (raw) {
+      state = JSON.parse(raw); _seq = state._seq || state.items.length + 50;
+      if (!state.cafe) state.cafe = { looks: {}, drinks: {}, lines: {} };
+      return;
+    }
   } catch (e) { console.warn("load failed", e); }
   state = defaultState();
   save();
@@ -228,7 +308,7 @@ function render() {
   root.innerHTML = `
     ${header()}
     <main class="screen">${{
-      studio: studioView, closet: closetView, outfits: outfitsView,
+      studio: studioView, cafe: cafeView, closet: closetView, outfits: outfitsView,
       laundry: laundryView, models: modelsView,
     }[state.tab]()}</main>
     ${nav()}
@@ -248,8 +328,8 @@ function header() {
 }
 
 function nav() {
-  const tabs = [["studio", "Studio", "🪞"], ["closet", "Closet", "👚"],
-    ["outfits", "Outfits", "✨"], ["laundry", "Laundry", "🧺"], ["models", "Models", "🙋‍♀️"]];
+  const tabs = [["studio", "Studio", "🪞"], ["cafe", "Café", "☕"], ["closet", "Closet", "👚"],
+    ["outfits", "Looks", "✨"], ["laundry", "Laundry", "🧺"], ["models", "Cast", "🙋"]];
   return `<nav class="bottomnav">${tabs.map(([id, l, e]) =>
     `<button class="navbtn ${state.tab === id ? "on" : ""}" data-tab="${id}">
       <span class="ne">${e}</span><span>${l}</span>
@@ -290,6 +370,101 @@ function studioView() {
       <p class="hint">Tap items in your <b>Closet</b> to dress the model. Lock 🔒 a piece to keep it while you reshuffle.</p>
     </div>
   </section>`;
+}
+
+/* ---------- CAFÉ ---------- */
+function cafeBackdrop() {
+  const bulbs = [60, 150, 240, 330, 420, 510, 600, 690, 780, 860]
+    .map((x, i) => `<circle cx="${x}" cy="${44 + (i % 2 ? 10 : 2)}" r="7" fill="${["#f7a8c4", "#f9d78a", "#a8d8f0", "#c3a6e0"][i % 4]}" stroke="#fff" stroke-width="1.5"/>`).join("");
+  return `<svg class="cafe-bg" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe7f1"/><stop offset="1" stop-color="#f3d4e6"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3f2"/><stop offset="1" stop-color="#eaf7fb"/></linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c89f"/><stop offset="1" stop-color="#d3ad7f"/></linearGradient>
+    </defs>
+    <rect width="900" height="306" fill="url(#wall)"/>
+    <rect y="300" width="900" height="60" fill="url(#wood)"/>
+    <g stroke="#c79f73" stroke-width="2" opacity=".45"><line x1="0" y1="320" x2="900" y2="320"/><line x1="0" y1="342" x2="900" y2="342"/></g>
+    <!-- window -->
+    <rect x="58" y="58" width="206" height="176" rx="10" fill="#fff"/>
+    <rect x="70" y="70" width="182" height="152" rx="6" fill="url(#sky)"/>
+    <circle cx="224" cy="100" r="15" fill="#fff6c8" opacity=".9"/>
+    <path d="M70,200 q40,-28 90,0 q40,-24 90,0 L252,222 L70,222 Z" fill="#bfe0c0"/>
+    <line x1="161" y1="70" x2="161" y2="222" stroke="#fff" stroke-width="6"/>
+    <line x1="70" y1="146" x2="252" y2="146" stroke="#fff" stroke-width="6"/>
+    <rect x="150" y="230" width="36" height="22" rx="4" fill="#d98a6a"/>
+    <g fill="#7cb083"><path d="M168,230 C161,212 157,202 159,196 C167,204 169,216 168,230Z"/><path d="M168,230 C175,212 179,202 177,196 C169,204 167,216 168,230Z"/></g>
+    <!-- string lights -->
+    <path d="M0,30 Q150,70 300,32 T600,30 T900,34" fill="none" stroke="#c9a36a" stroke-width="2"/>
+    ${bulbs}
+    <!-- framed heart art -->
+    <g transform="translate(560,78)"><rect width="80" height="92" rx="6" fill="#fff" stroke="#d6a98f" stroke-width="4"/>
+      <path d="M40,36 C34,24 16,26 16,42 C16,56 40,70 40,70 C40,70 64,56 64,42 C64,26 46,24 40,36 Z" fill="#f48fb1"/></g>
+    <!-- wall shelf with pots -->
+    <g transform="translate(676,150)"><rect x="0" y="40" width="156" height="8" rx="3" fill="#cfa06f"/>
+      <rect x="14" y="16" width="24" height="24" rx="4" fill="#e8a06a"/><path d="M26,16 C20,2 16,-2 24,-4 C28,4 28,10 26,16Z" fill="#7cb083"/>
+      <rect x="64" y="20" width="22" height="20" rx="4" fill="#b6889c"/><circle cx="75" cy="14" r="9" fill="#9ccc79"/>
+      <rect x="110" y="14" width="24" height="26" rx="4" fill="#8fb8d8"/><path d="M122,14 C114,0 112,-6 120,-6 C124,2 126,8 122,14Z" fill="#7cb083"/></g>
+    <!-- hanging café sign -->
+    <g transform="translate(382,38)"><line x1="40" y1="0" x2="40" y2="20" stroke="#b98a5a" stroke-width="2"/>
+      <rect x="-2" y="20" width="84" height="34" rx="9" fill="#fff" stroke="#d6a98f" stroke-width="3"/>
+      <text x="40" y="44" text-anchor="middle" font-family="Fraunces, serif" font-size="21" fill="#d6629b">café ♡</text></g>
+    <!-- bistro table -->
+    <g transform="translate(792,236)"><ellipse cx="44" cy="6" rx="46" ry="11" fill="#ecceb2"/><rect x="40" y="12" width="8" height="52" fill="#cfa06f"/><ellipse cx="44" cy="64" rx="28" ry="7" fill="#cfa06f"/>
+      <path d="M32,-8 L56,-8 L53,8 L35,8 Z" fill="#eafaf3" stroke="#3f2a3a" stroke-width="1.5"/><path d="M34,-1 L54,-1 L53,8 L35,8 Z" fill="#9ccc79"/></g>
+  </svg>`;
+}
+
+function cafeView() {
+  const map = itemsByIdMap();
+  const cafe = state.cafe;
+  const figs = state.models.map(m => {
+    const look = cafe.looks[m.id] || {};
+    const drink = cafe.drinks[m.id] || null;
+    const line = cafe.lines[m.id];
+    const svg = Avatar.renderAvatar(m, look, map, { flat: true, drink });
+    return `<div class="cafe-model">
+      <div class="bubble ${line ? "" : "hide"}">${line ? esc(line) : ""}</div>
+      <div class="cafe-fig">${svg}</div>
+      <div class="cafe-name">${esc(m.name)} ${drink === "matcha" ? "🍵" : drink === "coffee" ? "☕" : ""}</div>
+      <div class="cafe-ctrls">
+        <button class="mini ${drink === "coffee" ? "on" : ""}" data-cafedrink="${m.id}|coffee" title="coffee">☕</button>
+        <button class="mini ${drink === "matcha" ? "on" : ""}" data-cafedrink="${m.id}|matcha" title="matcha">🍵</button>
+        <button class="mini" data-cafeline="${m.id}" title="say something">💬</button>
+      </div>
+    </div>`;
+  }).join("");
+  return `<section class="cafe">
+    <div class="cafe-bar">
+      <button class="btn primary" id="cafe-chat">💬 Let them gossip</button>
+      <button class="btn" id="cafe-looks">🎲 New looks</button>
+      <button class="btn" id="cafe-coffee">☕ Coffee round</button>
+      <button class="btn" id="cafe-matcha">🍵 Matcha round</button>
+    </div>
+    <div class="cafe-scene">
+      <div class="cafe-inner" style="min-width:${state.models.length * 176 + 30}px">
+        ${cafeBackdrop()}
+        <div class="cafe-row">${figs}</div>
+      </div>
+    </div>
+    <p class="hint cafe-hint">Their looks come from your saved <b>Looks</b>. Tap ☕/🍵 to hand them a drink, 💬 to make them gossip. Change a model's makeup &amp; hair over in <b>Cast</b>.</p>
+  </section>`;
+}
+
+function rngLine() { return CAFE_LINES[Math.floor(rng() * CAFE_LINES.length)]; }
+function cafeGossip() { state.models.forEach(m => { state.cafe.lines[m.id] = rngLine(); }); save(); render(); }
+function cafeLine(id) { state.cafe.lines[id] = rngLine(); save(); render(); }
+function cafeNewLooks() {
+  const presets = state.savedOutfits.filter(o => o.preset);
+  const pool = presets.length ? presets : state.savedOutfits;
+  if (!pool.length) { toast("Save some Looks first ✨"); return; }
+  state.models.forEach(m => { const o = pool[Math.floor(rng() * pool.length)]; state.cafe.looks[m.id] = { ...o.slots }; });
+  save(); render();
+}
+function cafeDrink(id, type) { state.cafe.drinks[id] = state.cafe.drinks[id] === type ? null : type; save(); render(); }
+function cafeRound(type) {
+  state.models.forEach(m => { state.cafe.drinks[m.id] = type; }); save(); render();
+  toast(type === "matcha" ? "Matcha for everyone 🍵💚" : "Coffee round on the house ☕✨");
 }
 
 /* ---------- CLOSET ---------- */
@@ -479,34 +654,75 @@ function openItemModal(id) {
 
 function openModelModal(id) {
   const m = id ? state.models.find(x => x.id === id) : null;
-  const data = m || { name: "", skin: SKINS[1], hairStyle: "long", hairColor: HAIRS[1], eyes: EYES[1] };
+  const base = m || { name: "", skin: SKINS[1], bodyType: "fem", hairStyle: "long", hairColor: HAIRS[1],
+    eyes: EYES[1], facialHair: "none", makeup: { lip: LIP_COLORS[1], shadow: "#b06ad4", lashes: true, sparkle: false, brow: false } };
+  const draft = JSON.parse(JSON.stringify(base));
+  draft.makeup = draft.makeup || {};
+  const mk = draft.makeup;
+  const swBtn = (val, sel, attr) =>
+    `<button type="button" class="sw ${sel ? "on" : ""}" style="background:${val === "none" ? "#fff" : val}" data-${attr}="${val}">${val === "none" ? '<span class="noh">∅</span>' : ""}</button>`;
   modal(`
     <h2>${m ? "Edit model" : "New model"}</h2>
-    <label>Name<input id="m-name" value="${esc(data.name)}" placeholder="e.g. Sofia"/></label>
+    <label>Name<input id="m-name" value="${esc(base.name)}" placeholder="e.g. Sofia"/></label>
+    <label>Body</label>
+    <div class="chips">${BODY_TYPES.map(b => `<button type="button" class="chip ${draft.bodyType === b ? "on" : ""}" data-bt="${b}">${b === "fem" ? "femme" : "masc"}</button>`).join("")}</div>
     <label>Skin tone</label>
-    <div class="swatches">${SKINS.map(c => `<button type="button" class="sw ${data.skin === c ? "on" : ""}" style="background:${c}" data-skin="${c}"></button>`).join("")}</div>
+    <div class="swatches">${SKINS.map(c => swBtn(c, draft.skin === c, "skin")).join("")}</div>
     <label>Hair style</label>
-    <div class="chips">${HAIR_STYLES.map(s => `<button type="button" class="chip ${data.hairStyle === s ? "on" : ""}" data-hs="${s}">${s}</button>`).join("")}</div>
+    <div class="chips scrollchips">${HAIR_STYLES.map(s => `<button type="button" class="chip ${draft.hairStyle === s ? "on" : ""}" data-hs="${s}">${s}</button>`).join("")}</div>
     <label>Hair colour</label>
-    <div class="swatches">${HAIRS.map(c => `<button type="button" class="sw ${data.hairColor === c ? "on" : ""}" style="background:${c}" data-hair="${c}"></button>`).join("")}</div>
+    <div class="swatches">${HAIRS.map(c => swBtn(c, draft.hairColor === c, "hair")).join("")}</div>
+    <label>Eyes</label>
+    <div class="swatches">${EYES.map(c => swBtn(c, draft.eyes === c, "eyes")).join("")}</div>
+    <label>Facial hair</label>
+    <div class="chips">${FACIAL_HAIR.map(f => `<button type="button" class="chip ${(draft.facialHair || "none") === f ? "on" : ""}" data-fh="${f}">${f}</button>`).join("")}</div>
+    <div class="makeup-box">
+      <div class="makeup-title">💄 Makeup</div>
+      <label>Lipstick</label>
+      <div class="swatches">${LIP_COLORS.map(c => swBtn(c, mk.lip === c, "lip")).join("")}</div>
+      <label>Eyeshadow</label>
+      <div class="swatches">${SHADOW_COLORS.map(c => swBtn(c, (mk.shadow || "none") === c, "shadow")).join("")}</div>
+      <div class="chips">
+        <button type="button" class="chip ${mk.lashes !== false ? "on" : ""}" data-mk="lashes">lashes</button>
+        <button type="button" class="chip ${mk.sparkle ? "on" : ""}" data-mk="sparkle">sparkle ✨</button>
+        <button type="button" class="chip ${mk.brow ? "on" : ""}" data-mk="brow">bold brows</button>
+        <button type="button" class="chip ${mk.blush ? "on" : ""}" data-mk="blush">extra blush</button>
+      </div>
+    </div>
     <div class="preview-mini" id="m-preview"></div>
-    <div class="modal-actions"><span></span><div>
-      <button class="btn" data-close>Cancel</button>
-      <button class="btn primary" id="m-save">${m ? "Save" : "Create"}</button>
-    </div></div>
+    <div class="modal-actions">
+      ${m && state.models.length > 1 ? `<button class="btn danger" id="m-delete">Delete</button>` : "<span></span>"}
+      <div>
+        <button class="btn" data-close>Cancel</button>
+        <button class="btn primary" id="m-save">${m ? "Save" : "Create"}</button>
+      </div>
+    </div>
   `);
-  const draft = { ...data };
   const $ = s => document.querySelector(s);
   const draw = () => { $("#m-preview").innerHTML = Avatar.renderAvatar(draft, {}, {}, { flat: true }); };
-  document.querySelectorAll("[data-skin]").forEach(b => b.addEventListener("click", () => {
-    draft.skin = b.dataset.skin; markOne("[data-skin]", b); draw();
+  const pick = (sel, set) => document.querySelectorAll(sel).forEach(b =>
+    b.addEventListener("click", () => { set(b); markOne(sel, b); draw(); }));
+  pick("[data-bt]", b => draft.bodyType = b.dataset.bt);
+  pick("[data-skin]", b => draft.skin = b.dataset.skin);
+  pick("[data-hs]", b => draft.hairStyle = b.dataset.hs);
+  pick("[data-hair]", b => draft.hairColor = b.dataset.hair);
+  pick("[data-eyes]", b => draft.eyes = b.dataset.eyes);
+  pick("[data-fh]", b => draft.facialHair = b.dataset.fh);
+  pick("[data-lip]", b => mk.lip = b.dataset.lip);
+  pick("[data-shadow]", b => mk.shadow = b.dataset.shadow === "none" ? null : b.dataset.shadow);
+  document.querySelectorAll("[data-mk]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.mk;
+    if (k === "lashes") mk.lashes = mk.lashes === false;
+    else if (k === "blush") mk.blush = mk.blush ? null : "#ef9a9a";
+    else mk[k] = !mk[k];
+    b.classList.toggle("on"); draw();
   }));
-  document.querySelectorAll("[data-hair]").forEach(b => b.addEventListener("click", () => {
-    draft.hairColor = b.dataset.hair; markOne("[data-hair]", b); draw();
-  }));
-  document.querySelectorAll("[data-hs]").forEach(b => b.addEventListener("click", () => {
-    draft.hairStyle = b.dataset.hs; markOne("[data-hs]", b); draw();
-  }));
+  if (m && state.models.length > 1) $("#m-delete").addEventListener("click", () => {
+    closeModal();
+    state.models = state.models.filter(x => x.id !== m.id);
+    if (state.activeModelId === m.id) state.activeModelId = state.models[0].id;
+    save(); render();
+  });
   $("#m-save").addEventListener("click", () => {
     const name = $("#m-name").value.trim() || "Model";
     if (m) { Object.assign(m, draft, { name }); }
@@ -556,6 +772,14 @@ function wire() {
     if (t.id === "washall") return washAll();
     if (t.id === "additem") return openItemModal();
     if (t.id === "addmodel") return openModelModal();
+
+    if (t.id === "cafe-chat") return cafeGossip();
+    if (t.id === "cafe-looks") return cafeNewLooks();
+    if (t.id === "cafe-coffee") return cafeRound("coffee");
+    if (t.id === "cafe-matcha") return cafeRound("matcha");
+    if (t.closest("[data-cafedrink]")) {
+      const [id, ty] = t.closest("[data-cafedrink]").dataset.cafedrink.split("|"); return cafeDrink(id, ty); }
+    if (t.closest("[data-cafeline]")) return cafeLine(t.closest("[data-cafeline]").dataset.cafeline);
 
     if (d("lock") !== undefined && t.closest("[data-lock]")) {
       const s = t.closest("[data-lock]").dataset.lock; state.locks[s] = !state.locks[s]; save(); render(); return; }
