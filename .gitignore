@@ -1,0 +1,5 @@
+.claude/
+node_modules/
+*.log
+_*.png
+_*.b64
