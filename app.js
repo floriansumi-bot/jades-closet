@@ -304,16 +304,27 @@ function washAll() {
 const app = () => document.getElementById("app");
 
 function render() {
+  if (window.World) World.destroy();   // tear down any running play scene
   const root = app();
   root.innerHTML = `
     ${header()}
     <main class="screen">${{
-      studio: studioView, cafe: cafeView, closet: closetView, outfits: outfitsView,
-      laundry: laundryView, models: modelsView,
+      studio: studioView, cafe: cafeView, world: worldView, closet: closetView,
+      outfits: outfitsView, laundry: laundryView, models: modelsView,
     }[state.tab]()}</main>
     ${nav()}
   `;
+  if (state.tab === "world" && window.World) {
+    const looks = {};
+    state.models.forEach(m => { looks[m.id] = state.cafe.looks[m.id] || (state.savedOutfits[0] && state.savedOutfits[0].slots) || {}; });
+    World.mount(document.getElementById("world-mount"),
+      { models: state.models, activeModelId: state.activeModelId, looks, items: itemsByIdMap() });
+  }
   wire();
+}
+
+function worldView() {
+  return `<section class="world"><div id="world-mount"></div></section>`;
 }
 
 function header() {
@@ -328,8 +339,8 @@ function header() {
 }
 
 function nav() {
-  const tabs = [["studio", "Studio", "🪞"], ["cafe", "Café", "☕"], ["closet", "Closet", "👚"],
-    ["outfits", "Looks", "✨"], ["laundry", "Laundry", "🧺"], ["models", "Cast", "🙋"]];
+  const tabs = [["studio", "Studio", "🪞"], ["cafe", "Café", "☕"], ["world", "World", "👹"],
+    ["closet", "Closet", "👚"], ["outfits", "Looks", "✨"], ["laundry", "Laundry", "🧺"], ["models", "Cast", "🙋"]];
   return `<nav class="bottomnav">${tabs.map(([id, l, e]) =>
     `<button class="navbtn ${state.tab === id ? "on" : ""}" data-tab="${id}">
       <span class="ne">${e}</span><span>${l}</span>

@@ -85,7 +85,7 @@ function both(inner) { return inner + mirrored(inner); }
 /* =====================================================================
  * BODY
  * ===================================================================== */
-function body(model) {
+function body(model, headless) {
   const skin = model.skin;
   const masc = model.bodyType === "masc";
   const sk = `fill="${skin}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"`;
@@ -115,6 +115,20 @@ function body(model) {
         C186,100 177,126 150,128 C123,126 114,100 114,72 Z" ${sk}/>`
     : `<ellipse cx="150" cy="84" rx="37" ry="43" ${sk}/>`;
   const ears = both(`<ellipse cx="115" cy="86" rx="7" ry="10" ${sk}/>`);
+
+  if (headless) {
+    // a chomped-off neck stump — comedic, not gory
+    const stump = `<path d="M134,128 C134,118 166,118 166,128 L166,152 C166,162 134,162 134,150 Z" ${sk}/>
+      <path d="M134,127 q8,-8 16,0 q8,-8 16,0" fill="none" stroke="${shade(skin,-0.32)}" stroke-width="3.4" stroke-linecap="round"/>
+      <ellipse cx="150" cy="126" rx="16" ry="4.5" fill="${shade(skin,-0.45)}"/>`;
+    return `
+      <g class="legs">${both(leg)}</g>
+      <g class="feet">${both(foot)}</g>
+      ${torso}
+      ${stump}
+      <g class="arms">${both(arm)}${both(hand)}</g>
+    `;
+  }
 
   return `
     <g class="legs">${both(leg)}</g>
@@ -484,6 +498,7 @@ function accessoryGarment(item) {
  * ===================================================================== */
 function renderAvatar(model, outfit, itemsById, opts = {}) {
   const get = slot => itemsById[outfit && outfit[slot]] || null;
+  const headless = !!opts.headless;
   const slots = ["top", "bottom", "dress", "outerwear", "shoes", "headwear", "accessory"];
   const defs = slots.map(s => patternDef(get(s))).join("");
 
@@ -506,8 +521,8 @@ function renderAvatar(model, outfit, itemsById, opts = {}) {
   return `<svg viewBox="0 0 300 545" xmlns="http://www.w3.org/2000/svg" class="avatar-svg" role="img" aria-label="dressed model">
     <defs>${defs}</defs>
     ${bg}
-    ${hairBack(model)}
-    ${body(model)}
+    ${headless ? "" : hairBack(model)}
+    ${body(model, headless)}
     ${bottomEl}
     ${shoeGarment(get("shoes"))}
     ${topEl}
@@ -515,10 +530,10 @@ function renderAvatar(model, outfit, itemsById, opts = {}) {
     ${outerGarment(get("outerwear"))}
     ${accessoryGarment(get("accessory"))}
     ${drinkProp(opts.drink)}
-    ${face(model)}
-    ${facialHair(model)}
-    ${hairFront(model)}
-    ${headGarment(get("headwear"))}
+    ${headless ? "" : face(model)}
+    ${headless ? "" : facialHair(model)}
+    ${headless ? "" : hairFront(model)}
+    ${headless ? "" : headGarment(get("headwear"))}
   </svg>`;
 }
 

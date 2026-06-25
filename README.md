@@ -16,6 +16,9 @@ needed after the first load. All data is saved privately in the browser.
 - **Café ☕** — the whole cast hangs out in a cute café. Hand them coffee or
   matcha, hit **💬 Let them gossip** and they compliment each other's looks,
   **🎲 New looks** to restyle everyone. Their outfits come from your Looks.
+- **World 👹** — a little Sims‑style room you can walk around (tap the floor,
+  use the on‑screen pad, or WASD / arrow keys). Then **unleash a giant monster**
+  that chases everyone and chomps their heads off 💀 — regrow them any time.
 - **Closet** — add every piece of clothing (name, type, colour, pattern,
   season, optional photo). Mark things ✨ clean or 🧺 in‑the‑wash. Search,
   filter and favourite ★. Comes pre‑loaded with a big starter wardrobe.
