@@ -1,30 +1,30 @@
-/* app.js — state, persistence and UI for the Dressing Room.
- * Vanilla JS, no build step. Data lives in localStorage. */
+/* app.js — Jade's Closet: dress up, go to the café, make friends.
+ * Vanilla JS, no build step. Everything is saved in localStorage.
+ * Depends on avatar.js (drawing), style.js (vibes), social.js (the cast). */
 
-const STORE_KEY = "dressingRoom.v3";
+const STORE_KEY = "jadesCloset.v4";
+const OLD_KEYS = ["dressingRoom.v3", "dressingRoom.v2"];
 
-/* ---------- catalogue of categories / subtypes ---------- */
+/* ---------- catalogue ---------- */
 const CATEGORIES = {
-  top:       { label: "Top",       slot: "top",       subtypes: ["tshirt", "tank", "cami", "blouse", "longsleeve", "sweater"] },
-  bottom:    { label: "Bottom",    slot: "bottom",    subtypes: ["pants", "jeans", "leggings", "skirt", "shorts"] },
-  dress:     { label: "Dress",     slot: "dress",     subtypes: ["dress", "maxi", "gown"] },
-  outerwear: { label: "Outerwear", slot: "outerwear", subtypes: ["jacket", "cardigan", "coat"] },
-  shoes:     { label: "Shoes",     slot: "shoes",     subtypes: ["sneakers", "flats", "boots", "heels", "sandals"] },
-  headwear:  { label: "Headwear",  slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf"] },
-  accessory: { label: "Accessory", slot: "accessory", subtypes: ["necklace", "earrings", "scarf", "glasses", "belt", "bag"] },
+  top:       { label: "Tops",    icon: "👚", slot: "top",       subtypes: ["tshirt", "tank", "cami", "blouse", "longsleeve", "sweater"] },
+  bottom:    { label: "Bottoms", icon: "👖", slot: "bottom",    subtypes: ["pants", "jeans", "leggings", "skirt", "shorts"] },
+  dress:     { label: "Dresses", icon: "👗", slot: "dress",     subtypes: ["dress", "maxi", "gown"] },
+  outerwear: { label: "Layers",  icon: "🧥", slot: "outerwear", subtypes: ["jacket", "cardigan", "coat"] },
+  shoes:     { label: "Shoes",   icon: "👟", slot: "shoes",     subtypes: ["sneakers", "flats", "boots", "heels", "sandals"] },
+  headwear:  { label: "Hats",    icon: "👒", slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf"] },
+  accessory: { label: "Extras",  icon: "💍", slot: "accessory", subtypes: ["necklace", "earrings", "scarf", "glasses", "belt", "bag"] },
 };
-const SLOT_ORDER = ["headwear", "top", "outerwear", "dress", "bottom", "shoes", "accessory"];
+const SLOT_ORDER = ["headwear", "top", "dress", "outerwear", "bottom", "shoes", "accessory"];
 const SEASONS = ["all", "spring", "summer", "fall", "winter"];
+const SEASON_EMOJI = { all: "🌈", spring: "🌷", summer: "☀️", fall: "🍂", winter: "❄️" };
 const PATTERNS = ["solid", "stripes", "dots", "plaid", "floral"];
-
 const SWATCHES = ["#e57373", "#f06292", "#ba68c8", "#9575cd", "#7986cb", "#64b5f6",
   "#4dd0e1", "#4db6ac", "#81c784", "#aed581", "#fff176", "#ffb74d", "#ff8a65",
   "#a1887f", "#90a4ae", "#ffffff", "#cfd8dc", "#546e7a", "#37474f", "#212121"];
-
 const SKINS = ["#ffe0c4", "#f3c9a0", "#e0ac80", "#c68863", "#a06a44", "#7a4a2b"];
 const HAIRS = ["#3b2f2a", "#5b3a29", "#8a5a2b", "#c69a4c", "#e0c08a", "#222222",
   "#7a3b2e", "#b8554a", "#9b8579", "#d98ab0", "#8e7cc3", "#cfcfcf"];
-/* girly + masc hairstyles all in one picker — wear whatever you want 💅 */
 const HAIR_STYLES = ["long", "wavy", "curtain", "halfup", "bob", "pixie", "bun", "pony",
   "spacebuns", "braids", "curly", "afro", "headscarf",
   "shortmasc", "fade", "quiff", "curlymasc", "manbun", "buzz"];
@@ -33,666 +33,1212 @@ const BODY_TYPES = ["fem", "masc"];
 const FACIAL_HAIR = ["none", "stubble", "moustache", "beard"];
 const LIP_COLORS = ["#d98a82", "#e0798f", "#e84a7f", "#c0392b", "#9b3b5a", "#e8714f", "#8a5a4a", "#7a3b6a"];
 const SHADOW_COLORS = ["none", "#b06ad4", "#64b5f6", "#e8a13c", "#4db6ac", "#ef9a9a", "#9575cd", "#5a5a5a"];
+const AWAY = {
+  m1: "painting at home 🎨", m2: "stuck at a fitting ✂️", m3: "sound-checking 🎧", m4: "out on a run 🏃‍♀️", m5: "on a day off ☕",
+};
+const STORY_GATE = ["Acquaintance", "Friend", "Close friend"];
 
-const CAFE_LINES = [
-  "trop chou ton outfit 💅", "SLAAAY ma go 🔥", "vas-y t'es magnifique 😻", "ce matcha >>> tout 🍵",
-  "on est des icônes 💖", "j'obsède sur tes chaussures 👠", "la serve du jour c'est TOI ✨",
-  "menteuse, t'es CANON", "okay miss thing 😌", "cette coiffure te va de ouf 😩",
-  "périodt. 💁‍♀️", "tu manges ça, toujours 🔥", "c'est giving icône", "bestie t'as TOUT compris",
-  "je te vole ce look 😩", "mère a parlé 👑", "c'est la fashion week ou quoi", "not you serving 😭✨",
-  "ta peau brille j'adore 💫", "on en reprend un ? ☕", "yasss reine 👑", "t'es LE moment 💖",
-];
-
-/* ---------- id helper (no Date.now / random needed for determinism) ---------- */
+/* ---------- ids & randomness ---------- */
 let _seq = 0;
 function uid(prefix) { _seq += 1; return `${prefix}-${_seq}-${(performance.now() | 0).toString(36)}`; }
+let _rngState = (Date.now() % 2147483647) || 12345;
+function rng() {
+  _rngState = (1103515245 * _rngState + 12345 + (performance.now() | 0)) % 2147483648;
+  return _rngState / 2147483648;
+}
+const pick = arr => arr.length ? arr[Math.floor(rng() * arr.length)] : null;
+const clampN = (n, a, b) => Math.max(a, Math.min(b, n));
+
+/* ===================================================================
+ * SEED DATA
+ * =================================================================== */
+function seedAppearances() {
+  return {
+    m1: { skin: SKINS[0], bodyType: "fem", hairStyle: "long", hairColor: HAIRS[1], eyes: EYES[1], facialHair: "none",
+      makeup: { lip: "#e0798f", shadow: "#b06ad4", blush: "#ef9a9a", lashes: true, sparkle: true } },
+    m2: { skin: SKINS[1], bodyType: "fem", hairStyle: "bob", hairColor: HAIRS[5], eyes: EYES[0], facialHair: "none",
+      makeup: { lip: "#e84a7f", shadow: "#64b5f6", blush: "#ef9a9a", lashes: true } },
+    m3: { skin: SKINS[4], bodyType: "fem", hairStyle: "afro", hairColor: HAIRS[5], eyes: EYES[1], facialHair: "none",
+      makeup: { lip: "#c0392b", shadow: "#e8a13c", blush: "#c97b6a", lashes: true, sparkle: true } },
+    m4: { skin: SKINS[1], bodyType: "fem", hairStyle: "pony", hairColor: HAIRS[4], eyes: EYES[3], facialHair: "none",
+      makeup: { lip: "#e8714f", blush: "#ef9a9a", lashes: true } },
+    m5: { skin: SKINS[3], bodyType: "masc", hairStyle: "quiff", hairColor: HAIRS[0], eyes: EYES[1], facialHair: "beard",
+      makeup: { lip: "#b07a6a", blush: "#d98a7a", lashes: false } },
+  };
+}
+function npcFromCast(id, look) {
+  const c = Social.CAST[id];
+  return { ...look, id, name: look.name || c.name, role: c.role, emoji: c.emoji, color: c.color,
+    likes: { ...c.likes }, drink: c.drink, tones: { ...c.tones }, barista: !!c.barista };
+}
+function customNpc(look, name) {
+  const v = Style.VIBE_KEYS.slice().sort(() => rng() - .5);
+  const tones = { sweet: 2, funny: 2, deep: 2, bold: 2, chill: 2 };
+  const tk = Object.keys(tones).sort(() => rng() - .5); tones[tk[0]] = 6; tones[tk[1]] = 4; tones[tk[4]] = -1;
+  return { ...look, id: look.id || uid("npc"), name: name || look.name || "New friend", role: "Regular", emoji: "✨",
+    color: pick(["#ff7eb6", "#7b6cff", "#35c9a5", "#ffb13d", "#4fb3ff"]),
+    likes: { [v[0]]: 1, [v[1]]: .7, [v[6]]: -.4 }, drink: pick(Object.keys(Social.DRINKS)), tones, custom: true };
+}
+function defaultPlayer() {
+  return { id: "me", name: "Jade", skin: SKINS[1], bodyType: "fem", hairStyle: "wavy", hairColor: "#3b2f2a",
+    eyes: EYES[1], facialHair: "none", makeup: { lip: "#e0798f", shadow: "#b06ad4", blush: "#ef9a9a", lashes: true, sparkle: true } };
+}
+function seedItems() {
+  const I = (name, category, subtype, color, pattern, season, fav) =>
+    ({ id: uid("it"), name, category, subtype, color, pattern: pattern || "solid",
+       season: season || "all", status: "clean", favorite: !!fav, timesWorn: 0, lastWorn: null, photo: null, notes: "" });
+  return [
+    I("White tee", "top", "tshirt", "#ffffff", "solid", "all", true), I("Green tee", "top", "tshirt", "#7cb083", "solid", "summer"),
+    I("Black tank", "top", "tank", "#222222", "solid", "summer"), I("Pink crop top", "top", "tank", "#f48fb1", "solid", "summer", true),
+    I("Lilac cami", "top", "cami", "#c3a6e0", "solid", "spring"), I("Striped blouse", "top", "blouse", "#64b5f6", "stripes", "spring"),
+    I("White blouse", "top", "blouse", "#fbfbf7", "solid", "all"), I("Red longsleeve", "top", "longsleeve", "#d65a5a", "solid", "all"),
+    I("Cream knit sweater", "top", "sweater", "#e0c08a", "solid", "winter", true), I("Mustard sweater", "top", "sweater", "#e0a740", "solid", "fall"),
+    I("Blue jeans", "bottom", "jeans", "#5c7aa8", "solid", "all", true), I("Light wash jeans", "bottom", "jeans", "#9db6d4", "solid", "all"),
+    I("Black leggings", "bottom", "leggings", "#2b2b2b", "solid", "all"), I("Beige trousers", "bottom", "pants", "#cbb48f", "solid", "all"),
+    I("Plaid skirt", "bottom", "skirt", "#c0566a", "plaid", "fall"), I("Black mini skirt", "bottom", "skirt", "#222222", "solid", "all"),
+    I("Pleated midi skirt", "bottom", "skirt", "#b6889c", "solid", "spring"), I("Denim shorts", "bottom", "shorts", "#7c9ec9", "solid", "summer"),
+    I("Floral sundress", "dress", "dress", "#f06292", "floral", "summer", true), I("Little black dress", "dress", "dress", "#1c1c1c", "solid", "all"),
+    I("Polka dot dress", "dress", "dress", "#e57ba0", "dots", "spring"), I("Red gown", "dress", "gown", "#c0392b", "solid", "all", true),
+    I("Sage maxi dress", "dress", "maxi", "#a7bf94", "solid", "summer"),
+    I("Camel coat", "outerwear", "coat", "#c79a63", "solid", "winter", true), I("Trench coat", "outerwear", "coat", "#cbb48f", "solid", "fall"),
+    I("Denim jacket", "outerwear", "jacket", "#6f8fbd", "solid", "spring"), I("Black leather jacket", "outerwear", "jacket", "#2a2a2a", "solid", "all"),
+    I("Pink cardigan", "outerwear", "cardigan", "#f3a6c4", "solid", "spring", true),
+    I("White sneakers", "shoes", "sneakers", "#f2f2f2", "solid", "all", true), I("Ankle boots", "shoes", "boots", "#5a3a2b", "solid", "fall"),
+    I("Combat boots", "shoes", "boots", "#222222", "solid", "all"), I("Strappy heels", "shoes", "heels", "#d4af37", "solid", "all"),
+    I("Tan sandals", "shoes", "sandals", "#caa06f", "solid", "summer"), I("Ballet flats", "shoes", "flats", "#f3b8cd", "solid", "spring"),
+    I("Wool beanie", "headwear", "beanie", "#9575cd", "solid", "winter"), I("Sun hat", "headwear", "hat", "#e6c98a", "solid", "summer"),
+    I("Pink cap", "headwear", "cap", "#f48fb1", "solid", "all"), I("Bow headband", "headwear", "headband", "#e84a7f", "solid", "all"),
+    I("Gold necklace", "accessory", "necklace", "#d4af37", "solid", "all", true), I("Tote bag", "accessory", "bag", "#b07d56", "solid", "all"),
+    I("Round glasses", "accessory", "glasses", "#3a3a3a", "solid", "all"), I("Silk scarf", "accessory", "scarf", "#e57ba0", "floral", "fall"),
+    I("Hoop earrings", "accessory", "earrings", "#d4af37", "solid", "all"), I("Brown belt", "accessory", "belt", "#7a4a2b", "solid", "all"),
+  ];
+}
+function seedLooks(items) {
+  const byName = {}; items.forEach(i => { byName[i.name] = i.id; });
+  const L = (name, slots) => ({ id: uid("of"), name, preset: true,
+    slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, byName[v]]).filter(([, v]) => v)) });
+  return [
+    L("Coffee run", { top: "White tee", outerwear: "Denim jacket", bottom: "Blue jeans", shoes: "White sneakers", accessory: "Tote bag" }),
+    L("Brunch cutie", { dress: "Floral sundress", shoes: "Tan sandals", headwear: "Sun hat" }),
+    L("Soirée", { dress: "Little black dress", shoes: "Strappy heels", accessory: "Gold necklace" }),
+    L("Cozy day", { top: "Cream knit sweater", bottom: "Beige trousers", shoes: "Ankle boots" }),
+    L("Y2K baddie", { top: "Pink crop top", bottom: "Black mini skirt", shoes: "Combat boots", accessory: "Hoop earrings" }),
+    L("Matcha walk", { top: "Lilac cami", outerwear: "Pink cardigan", bottom: "Light wash jeans", shoes: "Ballet flats" }),
+    L("Red carpet", { dress: "Red gown", shoes: "Strappy heels", accessory: "Gold necklace" }),
+    L("Cool girl", { top: "Black tank", outerwear: "Black leather jacket", bottom: "Blue jeans", shoes: "Combat boots", accessory: "Round glasses" }),
+    L("Picnic", { dress: "Polka dot dress", shoes: "Ballet flats", headwear: "Bow headband" }),
+    L("Autumn stroll", { top: "Mustard sweater", bottom: "Plaid skirt", shoes: "Ankle boots", accessory: "Silk scarf" }),
+    L("Beach club", { top: "Green tee", bottom: "Denim shorts", shoes: "Tan sandals", headwear: "Pink cap" }),
+    L("Boss mode", { top: "White blouse", outerwear: "Trench coat", bottom: "Beige trousers", shoes: "Strappy heels" }),
+    L("Sporty spice", { top: "Black tank", bottom: "Black leggings", shoes: "White sneakers", headwear: "Pink cap" }),
+    L("Gallery girl", { top: "Striped blouse", bottom: "Pleated midi skirt", shoes: "Ballet flats", accessory: "Round glasses" }),
+  ];
+}
 
 /* ===================================================================
  * STATE
  * =================================================================== */
 let state = null;
+const fx = { equip: false, arrival: null, lastTab: null };   // transient, never saved
 
-function defaultState() {
-  const models = [
-    { id: "m1", name: "Mara",  skin: SKINS[0], bodyType: "fem", hairStyle: "long",  hairColor: HAIRS[1], eyes: EYES[1],
-      facialHair: "none", makeup: { lip: "#e0798f", shadow: "#b06ad4", blush: "#ef9a9a", lashes: true, sparkle: true } },
-    { id: "m2", name: "Yuki",  skin: SKINS[1], bodyType: "fem", hairStyle: "bob",   hairColor: HAIRS[5], eyes: EYES[0],
-      facialHair: "none", makeup: { lip: "#e84a7f", shadow: "#64b5f6", blush: "#ef9a9a", lashes: true } },
-    { id: "m3", name: "Aïsha", skin: SKINS[4], bodyType: "fem", hairStyle: "afro",  hairColor: HAIRS[5], eyes: EYES[1],
-      facialHair: "none", makeup: { lip: "#c0392b", shadow: "#e8a13c", blush: "#c97b6a", lashes: true, sparkle: true } },
-    { id: "m4", name: "Lena",  skin: SKINS[1], bodyType: "fem", hairStyle: "pony",  hairColor: HAIRS[4], eyes: EYES[3],
-      facialHair: "none", makeup: { lip: "#e8714f", blush: "#ef9a9a", lashes: true } },
-    { id: "m5", name: "Théo",  skin: SKINS[3], bodyType: "masc", hairStyle: "quiff", hairColor: HAIRS[0], eyes: EYES[1],
-      facialHair: "beard", makeup: { lip: "#b07a6a", blush: "#d98a7a", lashes: false } },
-  ];
-  const I = (name, category, subtype, color, pattern, season, fav) =>
-    ({ id: uid("it"), name, category, subtype, color, pattern: pattern || "solid",
-       season: season || "all", status: "clean", favorite: !!fav, timesWorn: 0, lastWorn: null, photo: null, notes: "" });
-  const items = [
-    // tops
-    I("White tee",          "top", "tshirt", "#ffffff", "solid", "all", true),
-    I("Green tee",          "top", "tshirt", "#7cb083", "solid", "summer"),
-    I("Black tank",         "top", "tank", "#222222", "solid", "summer"),
-    I("Pink crop top",      "top", "tank", "#f48fb1", "solid", "summer", true),
-    I("Lilac cami",         "top", "cami", "#c3a6e0", "solid", "spring"),
-    I("Striped blouse",     "top", "blouse", "#64b5f6", "stripes", "spring"),
-    I("White blouse",       "top", "blouse", "#fbfbf7", "solid", "all"),
-    I("Red longsleeve",     "top", "longsleeve", "#d65a5a", "solid", "all"),
-    I("Cream knit sweater", "top", "sweater", "#e0c08a", "solid", "winter", true),
-    I("Mustard sweater",    "top", "sweater", "#e0a740", "solid", "fall"),
-    // bottoms
-    I("Blue jeans",         "bottom", "jeans", "#5c7aa8", "solid", "all", true),
-    I("Light wash jeans",   "bottom", "jeans", "#9db6d4", "solid", "all"),
-    I("Black leggings",     "bottom", "leggings", "#2b2b2b", "solid", "all"),
-    I("Beige trousers",     "bottom", "pants", "#cbb48f", "solid", "all"),
-    I("Plaid skirt",        "bottom", "skirt", "#c0566a", "plaid", "fall"),
-    I("Black mini skirt",   "bottom", "skirt", "#222222", "solid", "all"),
-    I("Pleated midi skirt", "bottom", "skirt", "#b6889c", "solid", "spring"),
-    I("Denim shorts",       "bottom", "shorts", "#7c9ec9", "solid", "summer"),
-    // dresses
-    I("Floral sundress",    "dress", "dress", "#f06292", "floral", "summer", true),
-    I("Little black dress", "dress", "dress", "#1c1c1c", "solid", "all"),
-    I("Polka dot dress",    "dress", "dress", "#e57ba0", "dots", "spring"),
-    I("Red gown",           "dress", "gown", "#c0392b", "solid", "all", true),
-    I("Sage maxi dress",    "dress", "maxi", "#a7bf94", "solid", "summer"),
-    // outerwear
-    I("Camel coat",         "outerwear", "coat", "#c79a63", "solid", "winter", true),
-    I("Trench coat",        "outerwear", "coat", "#cbb48f", "solid", "fall"),
-    I("Denim jacket",       "outerwear", "jacket", "#6f8fbd", "solid", "spring"),
-    I("Black leather jacket","outerwear", "jacket", "#2a2a2a", "solid", "all"),
-    I("Pink cardigan",      "outerwear", "cardigan", "#f3a6c4", "solid", "spring", true),
-    // shoes
-    I("White sneakers",     "shoes", "sneakers", "#f2f2f2", "solid", "all", true),
-    I("Ankle boots",        "shoes", "boots", "#5a3a2b", "solid", "fall"),
-    I("Combat boots",       "shoes", "boots", "#222222", "solid", "all"),
-    I("Strappy heels",      "shoes", "heels", "#d4af37", "solid", "all"),
-    I("Tan sandals",        "shoes", "sandals", "#caa06f", "solid", "summer"),
-    I("Ballet flats",       "shoes", "flats", "#f3b8cd", "solid", "spring"),
-    // headwear
-    I("Wool beanie",        "headwear", "beanie", "#9575cd", "solid", "winter"),
-    I("Sun hat",            "headwear", "hat", "#e6c98a", "solid", "summer"),
-    I("Pink cap",           "headwear", "cap", "#f48fb1", "solid", "all"),
-    I("Bow headband",       "headwear", "headband", "#e84a7f", "solid", "all"),
-    // accessories
-    I("Gold necklace",      "accessory", "necklace", "#d4af37", "solid", "all", true),
-    I("Tote bag",           "accessory", "bag", "#b07d56", "solid", "all"),
-    I("Round glasses",      "accessory", "glasses", "#3a3a3a", "solid", "all"),
-    I("Silk scarf",         "accessory", "scarf", "#e57ba0", "floral", "fall"),
-    I("Hoop earrings",      "accessory", "earrings", "#d4af37", "solid", "all"),
-    I("Brown belt",         "accessory", "belt", "#7a4a2b", "solid", "all"),
-  ];
-  const byName = {}; items.forEach(i => { byName[i.name] = i.id; });
-  const L = (name, slots) => ({
-    id: uid("of"), name, preset: true, modelId: null,
-    slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, byName[v]]).filter(([, v]) => v)),
-  });
-  const savedOutfits = [
-    L("Coffee run",    { top: "White tee", outerwear: "Denim jacket", bottom: "Blue jeans", shoes: "White sneakers", accessory: "Tote bag" }),
-    L("Brunch cutie",  { dress: "Floral sundress", shoes: "Tan sandals", headwear: "Sun hat" }),
-    L("Soirée",        { dress: "Little black dress", shoes: "Strappy heels", accessory: "Gold necklace" }),
-    L("Cozy day",      { top: "Cream knit sweater", bottom: "Beige trousers", shoes: "Ankle boots" }),
-    L("Y2K baddie",    { top: "Pink crop top", bottom: "Black mini skirt", shoes: "Combat boots", accessory: "Hoop earrings" }),
-    L("Matcha walk",   { top: "Lilac cami", outerwear: "Pink cardigan", bottom: "Light wash jeans", shoes: "Ballet flats" }),
-    L("Red carpet",    { dress: "Red gown", shoes: "Strappy heels", accessory: "Gold necklace" }),
-    L("Cool girl",     { top: "Black tank", outerwear: "Black leather jacket", bottom: "Blue jeans", shoes: "Combat boots", accessory: "Round glasses" }),
-    L("Picnic",        { dress: "Polka dot dress", shoes: "Ballet flats", headwear: "Bow headband" }),
-    L("Autumn stroll", { top: "Mustard sweater", bottom: "Plaid skirt", shoes: "Ankle boots", accessory: "Silk scarf" }),
-    L("Beach club",    { top: "Green tee", bottom: "Denim shorts", shoes: "Tan sandals", headwear: "Pink cap" }),
-    L("Boss mode",     { top: "White blouse", outerwear: "Trench coat", bottom: "Beige trousers", shoes: "Strappy heels" }),
-  ];
-  const cafe = { looks: {}, drinks: {}, lines: {} };
-  models.forEach((m, i) => { cafe.looks[m.id] = { ...savedOutfits[i % savedOutfits.length].slots }; });
+function freshRel() { return { aff: 0, ch: 0, met: false, known: { vibes: [], dislikes: [], drink: false }, t: {}, places: [] }; }
 
-  return {
-    models, activeModelId: "m1", items,
-    outfit: {}, locks: {},
-    savedOutfits, cafe,
-    season: "all",
-    filters: { category: "all", status: "all", search: "" },
-    tab: "studio",
+function defaultState(old) {
+  const items = old && old.items ? old.items : seedItems();
+  const looks = old && old.savedOutfits ? old.savedOutfits : seedLooks(items);
+  const seeds = seedAppearances();
+  let npcs;
+  if (old && Array.isArray(old.models) && old.models.length) {
+    npcs = old.models.map(m => Social.CAST[m.id]
+      ? npcFromCast(m.id, { name: m.name, skin: m.skin, bodyType: m.bodyType || "fem", hairStyle: m.hairStyle, hairColor: m.hairColor,
+          eyes: m.eyes, facialHair: m.facialHair || "none", makeup: m.makeup || {} })
+      : customNpc({ ...m }, m.name));
+  } else {
+    npcs = Object.keys(Social.CAST).map(id => npcFromCast(id, seeds[id]));
+  }
+  const rel = {}; npcs.forEach(n => { rel[n.id] = freshRel(); });
+  const s = {
+    v: 4, player: defaultPlayer(), npcs, rel,
+    day: 0, dayVibe: "cozy", present: [], npcLooks: {}, npcDrinks: {}, impressions: {}, gains: {}, visited: false,
+    todaySig: null, prevSig: null, memories: [], madeToday: [],
+    items, outfit: (old && old.outfit) || {}, locks: {}, looks,
+    season: (old && old.season) || "all", filters: { category: "all", status: "all", search: "" },
+    tab: "town", closetTab: "items", rackCat: "top", seenIntro: true,
   };
+  ensureFields(s);
+  return s;
+}
+
+/* fill in anything a saved game from an older version is missing */
+function ensureFields(s) {
+  if (s.petals == null) s.petals = 0;
+  if (s.introDone == null) s.introDone = false;
+  if (!s.house) s.house = { level: 0, wall: "cream", floor: "wood", placed: [], inv: {}, walls: ["cream"], floors: ["wood"], bought: 0 };
+  if (!s.spots) s.spots = {};
+  if (!s.playerAt) s.playerAt = "station";
+  if (!s.daily) s.daily = { tasks: [], done: [], talked: 0, treated: 0, complimented: 0, visited: [], placedToday: 0, lookSaved: false, outScore: 0, topVibe: null };
+  if (!s.starterDone) s.starterDone = [];
+  if (!s.boutique) s.boutique = { stock: [], sold: [] };
+  if (!s.gifted) s.gifted = [];
+  if (!s.critters) s.critters = {};
+  if (s.daily && !s.daily.sigs) { s.daily.sigs = s.visited && s.todaySig ? [s.todaySig] : []; s.daily.best = s.daily.outScore || 0; s.daily.patted = 0; s.daily.pats = []; s.daily.mascots = {}; }
+  if (s.tab === "me") s.tab = "home";
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
-      state = JSON.parse(raw); _seq = state._seq || state.items.length + 50;
-      if (!state.cafe) state.cafe = { looks: {}, drinks: {}, lines: {} };
+      state = JSON.parse(raw);
+      _seq = state._seq || 500;
+      state.npcs.forEach(n => { if (!state.rel[n.id]) state.rel[n.id] = freshRel(); });
+      ensureFields(state);
+      if (!state.daily.tasks.length) assignDaily();
       return;
     }
+    for (const k of OLD_KEYS) {
+      const o = localStorage.getItem(k);
+      if (o) { const old = JSON.parse(o); _seq = (old._seq || 200) + 50; state = defaultState(old); startDay(); save(); return; }
+    }
   } catch (e) { console.warn("load failed", e); }
-  state = defaultState();
+  state = defaultState(null);
+  startDay();
   save();
 }
 function save() {
   state._seq = _seq;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch (e) { toast("Couldn't save — storage full?"); }
+  catch (e) { toast("Couldn't save — storage full? (big photos?)"); }
 }
 
 /* ---------- derived ---------- */
 const itemById = id => state.items.find(i => i.id === id) || null;
-const itemsByIdMap = () => Object.fromEntries(state.items.map(i => [i.id, i]));
-const activeModel = () => state.models.find(m => m.id === state.activeModelId) || state.models[0];
-const isAvailable = i => i.status === "clean";
-function matchesSeason(i) {
-  return state.season === "all" || i.season === "all" || i.season === state.season;
+const itemsMap = () => Object.fromEntries(state.items.map(i => [i.id, i]));
+const npcById = id => state.npcs.find(n => n.id === id) || null;
+const rel = id => state.rel[id] || (state.rel[id] = freshRel());
+const isClean = i => i.status === "clean";
+const matchesSeason = i => state.season === "all" || i.season === "all" || i.season === state.season;
+const levelOf = aff => Social.levelOf(aff);
+const capFor = ch => [39, 64, 89, 100][Math.min(ch, 3)];
+const storyReady = id => { const r = rel(id); const c = Social.contentFor(npcById(id)); return r.ch < Math.min(3, c.story.length) && levelOf(r.aff) >= r.ch + 1; };
+const outfitSig = o => SLOT_ORDER.map(s => o[s] || "").join("|");
+const baristaId = () => (state.npcs.find(n => n.barista) || state.npcs[0] || {}).id;
+
+/* ===================================================================
+ * DAYS
+ * =================================================================== */
+function startDay() {
+  state.day += 1;
+  state.dayVibe = pick(Style.VIBE_KEYS);
+  const b = baristaId();
+  const others = state.npcs.filter(n => n.id !== b).map(n => n.id);
+  let present = others.filter(() => rng() < .72);
+  while (present.length < Math.min(2, others.length)) {
+    const extra = pick(others.filter(id => !present.includes(id))); if (!extra) break; present.push(extra);
+  }
+  state.present = (b ? [b] : []).concat(present.sort(() => rng() - .5));
+  // everyone picks something to wear that suits them
+  const map = itemsMap();
+  const pool = state.looks.length ? state.looks : [];
+  state.npcLooks = {};
+  state.npcs.forEach(n => {
+    let best = null, bestS = -99;
+    pool.forEach(l => { const s = Style.tasteMatch(n.likes, l.slots, map) + rng() * .55; if (s > bestS) { bestS = s; best = l; } });
+    state.npcLooks[n.id] = best ? { ...best.slots } : {};
+  });
+  // where everyone hangs out today
+  state.spots = {};
+  state.present.forEach(id => { state.spots[id] = id === b ? "cafe" : pick(["cafe", "cafe", "plaza", "park"]); });
+  ["plaza", "park"].forEach(sp => {                       // open-air spots hold 4 people max
+    const at = state.present.filter(id => state.spots[id] === sp);
+    at.slice(Town.SPOTS[sp].length).forEach(id => { state.spots[id] = "cafe"; });
+  });
+  assignDaily();
+  state.npcDrinks = {}; state.impressions = {}; state.gains = {}; state.madeToday = [];
+  state.npcs.forEach(n => { rel(n.id).t = {}; });
+  state.visited = false;
+}
+
+function assignDaily() {
+  const ids = Town.TASKS.map(t => t.id).sort(() => rng() - .5).slice(0, 3);
+  const mk = Mascots.keys.slice().sort(() => rng() - .5).slice(0, 3);
+  const hangs = Mascots.HANGS.slice().sort(() => rng() - .5);
+  const mascots = {}; mk.forEach((k, i) => { mascots[k] = hangs[i]; });
+  state.daily = { tasks: ids, done: [], talked: 0, treated: 0, complimented: 0, visited: [], placedToday: 0, lookSaved: false,
+    outScore: 0, topVibe: null, sigs: [], best: 0, patted: 0, pats: [], mascots };
+  const idx = Town.BOUTIQUE.map((_, k) => k).sort(() => rng() - .5).slice(0, 6);
+  state.boutique = { stock: idx, sold: [] };
+}
+
+function endDay() {
+  const gains = Object.entries(state.gains).filter(([, g]) => g !== 0);
+  const lines = gains.map(([id, g]) => {
+    const n = npcById(id); if (!n) return "";
+    return `<div class="recap-row">${bust(n, state.npcLooks[id], g > 0 ? "happy" : "meh")}
+      <div><b>${esc(n.name)}</b><div class="muted">${Social.LEVELS[levelOf(rel(id).aff)].name}</div></div>
+      <div class="recap-g ${g > 0 ? "up" : "down"}">${g > 0 ? "+" : ""}${g} ❤</div></div>`;
+  }).join("");
+  const mems = state.madeToday.length ? `<p class="recap-mem">📸 ${state.madeToday.length} new memor${state.madeToday.length > 1 ? "ies" : "y"} in your album</p>` : "";
+  modal(`<div class="recap">
+    <div class="moon">🌙</div>
+    <h2>Sweet dreams, ${esc(state.player.name)}</h2><p class="muted">Day ${state.day} in Petalbrook is over</p>
+    ${lines || `<p class="muted">A quiet day. Tomorrow, say hi to someone!</p>`}
+    ${mems}
+    <button class="btn primary big" data-act="next-day">☀️ Start day ${state.day + 1}</button>
+  </div>`, { cls: "sheet-center" });
+}
+function nextDay() {
+  state.prevSig = state.todaySig;
+  startDay(); state.playerAt = "home"; save(); closeModal();
+  state.tab = "home"; render();
+  toast(`☀️ Day ${state.day}: it's a ${Style.VIBES[state.dayVibe].label.toLowerCase()} kind of day`);
+}
+
+/* ===================================================================
+ * RELATIONSHIPS
+ * =================================================================== */
+const celebrations = [];
+function gain(id, n) {
+  const r = rel(id);
+  const before = r.aff, lvBefore = levelOf(before);
+  r.aff = clampN(r.aff + n, 0, Math.max(capFor(r.ch), before));
+  const real = r.aff - before;
+  state.gains[id] = (state.gains[id] || 0) + real;
+  const lv = levelOf(r.aff);
+  if (lv > lvBefore) {
+    celebrations.push({ id, level: lv });
+    state.petals += lv === 4 ? 100 : 40;
+    if (lv === 2 && !state.gifted.includes(id)) {
+      state.gifted.push(id);
+      const g = Town.FURNI["g_" + id] ? "g_" + id : "gift";
+      state.house.inv[g] = (state.house.inv[g] || 0) + 1;
+    }
+  }
+  return { real, capped: n > 0 && real < n };
+}
+function addMemory(npcId, caption, scene, mood = "love") {
+  const m = { id: uid("mem"), npcId, day: state.day, caption, scene, mood,
+    look: { ...state.outfit }, npcLook: { ...(state.npcLooks[npcId] || {}) }, drink: state.npcDrinks[npcId] || null };
+  state.memories.unshift(m); state.madeToday.push(m.id);
+}
+function toneDelta(npc, tone, scale = .6) { return Math.round(((npc.tones || {})[tone] ?? 2) * scale); }
+
+function computeImpressions() {
+  const map = itemsMap();
+  const sig = outfitSig(state.outfit);
+  const sh = Style.vibeShares(Style.outfitVibes(state.outfit, map));
+  const topVibe = sh.length ? sh[0][0] : null;
+  const { score } = Style.outfitScore(state.outfit, map);
+  const empty = !Object.keys(state.outfit).length;
+  const vibeMatch = topVibe === state.dayVibe;
+  const shown = state.daily.sigs.length;                 // outfits already shown today
+  const factor = shown === 0 ? 1 : shown < 3 ? .5 : 0;
+  const repeat = shown === 0 && state.prevSig && sig === state.prevSig && !empty;
+  const res = {};
+  state.present.forEach(id => {
+    const n = npcById(id); if (!n) return;
+    const c = Social.contentFor(n); const r = rel(id);
+    let d, line, mood;
+    if (empty) { d = shown ? 0 : -3; mood = "surprised"; line = "Um… where are your clothes?! 🫣"; }
+    else {
+      const m = Style.tasteMatch(n.likes, state.outfit, map);
+      d = Math.round(m * 7 + (score - 50) / 20 + (vibeMatch ? 2 : 0) - (repeat ? 1 : 0));
+      d = clampN(d, -2, 6);
+      const raw = d; d = Math.round(d * factor);
+      const bucket = raw >= 4 ? "love" : raw >= 1 ? "like" : "meh";
+      mood = bucket === "love" ? "love" : bucket === "like" ? "happy" : "meh";
+      line = pick(c.hello[bucket]);
+      if (repeat && rng() < .6) line = "Wait… didn't you wear that yesterday? 😅";
+      if (shown > 0 && rng() < .5) line = pick(["Ooh, outfit change! ", "A new look?! ", "Wait, you changed! "]) + line;
+      // learn their taste
+      if (topVibe && (n.likes[topVibe] || 0) > .3 && bucket !== "meh" && !r.known.vibes.includes(topVibe)) r.known.vibes.push(topVibe);
+      if (topVibe && (n.likes[topVibe] || 0) < 0 && bucket === "meh" && !r.known.dislikes.includes(topVibe)) r.known.dislikes.push(topVibe);
+    }
+    if (!r.met) { r.met = true; }
+    const g = gain(id, d);
+    res[id] = { line, mood, d: g.real };
+  });
+  state.impressions = res;
+  state.todaySig = sig;
+  state.visited = true;
+  state.daily.outScore = Math.max(state.daily.outScore, score);
+  if (shown === 0 || topVibe === state.dayVibe) state.daily.topVibe = topVibe;
+  const bonus = empty ? 0 : Math.max(0, Math.round((score - state.daily.best) / 5));
+  state.daily.best = Math.max(state.daily.best, score);
+  state.daily.sigs.push(sig);
+  state.petals += bonus;
+  return { res, vibeMatch, repeat, empty, bonus, change: shown > 0 };
 }
 
 /* ===================================================================
  * OUTFIT LOGIC
  * =================================================================== */
 function equip(item) {
+  if (!item) return;
   const slot = CATEGORIES[item.category].slot;
-  if (state.outfit[slot] === item.id) { delete state.outfit[slot]; }      // toggle off
+  if (state.outfit[slot] === item.id) { delete state.outfit[slot]; }
   else {
     state.outfit[slot] = item.id;
     if (slot === "dress") { delete state.outfit.top; delete state.outfit.bottom; }
     if (slot === "top" || slot === "bottom") delete state.outfit.dress;
+    fx.equip = true;
   }
   save(); render();
 }
-
 function clearSlot(slot) { delete state.outfit[slot]; save(); render(); }
-
+function undress() {
+  const keep = {}; Object.keys(state.locks).forEach(s => { if (state.locks[s] && state.outfit[s]) keep[s] = state.outfit[s]; });
+  state.outfit = keep; save(); render();
+}
 function shuffleOutfit() {
-  const pool = cat => state.items.filter(i => i.category === cat && isAvailable(i) && matchesSeason(i));
-  const pick = arr => arr.length ? arr[Math.floor(rng() * arr.length)] : null;
-  const next = {};
-  // keep locked slots
-  for (const slot of Object.keys(state.locks)) {
-    if (state.locks[slot] && state.outfit[slot]) next[slot] = state.outfit[slot];
+  const pool = cat => state.items.filter(i => i.category === cat && isClean(i) && matchesSeason(i));
+  const map = itemsMap();
+  let best = null, bestScore = -1;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const next = {};
+    Object.keys(state.locks).forEach(s => { if (state.locks[s] && state.outfit[s]) next[s] = state.outfit[s]; });
+    const useDress = !next.top && !next.bottom && !next.dress && pool("dress").length && rng() < .38;
+    if (useDress) { const d = pick(pool("dress")); if (d) next.dress = d.id; }
+    else if (!next.dress) {
+      if (!next.top) { const t = pick(pool("top")); if (t) next.top = t.id; }
+      if (!next.bottom) { const b = pick(pool("bottom")); if (b) next.bottom = b.id; }
+    }
+    if (!next.shoes) { const s = pick(pool("shoes")); if (s) next.shoes = s.id; }
+    const cold = ["fall", "winter"].includes(state.season);
+    if (!next.outerwear && rng() < (cold ? .8 : .35)) { const o = pick(pool("outerwear")); if (o) next.outerwear = o.id; }
+    if (!next.accessory && rng() < .6) { const a = pick(pool("accessory")); if (a) next.accessory = a.id; }
+    if (!next.headwear && rng() < .25) { const h = pick(pool("headwear")); if (h) next.headwear = h.id; }
+    const sc = Style.outfitScore(next, map).score + rng() * 18;
+    if (sc > bestScore) { bestScore = sc; best = next; }
   }
-  const useDress = !next.top && !next.bottom && !next.dress &&
-    pool("dress").length && rng() < 0.4;
-  if (useDress) {
-    const d = pick(pool("dress")); if (d) next.dress = d.id;
-  } else if (!next.dress) {
-    const t = next.top ? null : pick(pool("top"));
-    const b = next.bottom ? null : pick(pool("bottom"));
-    if (t) next.top = t.id;
-    if (b) next.bottom = b.id;
-  }
-  if (!next.shoes) { const s = pick(pool("shoes")); if (s) next.shoes = s.id; }
-  // optional layers
-  const coldish = ["fall", "winter"].includes(state.season);
-  if (!next.outerwear && (coldish ? rng() < 0.8 : rng() < 0.35)) {
-    const o = pick(pool("outerwear")); if (o) next.outerwear = o.id;
-  }
-  if (!next.accessory && rng() < 0.6) { const a = pick(pool("accessory")); if (a) next.accessory = a.id; }
-  if (!next.headwear && rng() < 0.25) { const h = pick(pool("headwear")); if (h) next.headwear = h.id; }
-  state.outfit = next;
+  state.outfit = best || {};
+  fx.equip = true;
   save(); render();
-  const filled = Object.keys(next).length;
-  if (!filled) toast("No clean items match — do some laundry? 🧺");
+  if (!Object.keys(state.outfit).length) toast("No clean clothes match — laundry time? 🧺");
 }
-
-/* a tiny seeded-ish RNG so shuffles feel varied without Math.random ban issues */
-let _rngState = 123456789;
-function rng() {
-  _rngState = (1103515245 * _rngState + 12345 + (performance.now() | 0)) % 2147483648;
-  return _rngState / 2147483648;
-}
-
-function wearOutfit() {
+function wearToday() {
   const ids = Object.values(state.outfit).filter(Boolean);
-  if (!ids.length) { toast("Nothing on the model yet."); return; }
+  if (!ids.length) return toast("Nothing on yet!");
   const today = new Date().toISOString().slice(0, 10);
-  ids.forEach(id => {
-    const it = itemById(id);
-    if (it) { it.status = "dirty"; it.timesWorn = (it.timesWorn || 0) + 1; it.lastWorn = today; }
-  });
+  ids.forEach(id => { const it = itemById(id); if (it) { it.status = "dirty"; it.timesWorn = (it.timesWorn || 0) + 1; it.lastWorn = today; } });
   save(); render();
-  toast(`Worn ${ids.length} item${ids.length > 1 ? "s" : ""} — moved to laundry 🧺`);
+  toast(`Logged ${ids.length} piece${ids.length > 1 ? "s" : ""} as worn → laundry 🧺`);
+}
+function saveLook() {
+  if (!Object.keys(state.outfit).length) return toast("Put something on first ✨");
+  const map = itemsMap();
+  const sh = Style.vibeShares(Style.outfitVibes(state.outfit, map));
+  const sugg = sh.length ? `${Style.VIBES[sh[0][0]].label} look ${state.looks.filter(l => !l.preset).length + 1}` : "My look";
+  modal(`<h2>💾 Save this look</h2>
+    <div class="save-prev">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
+    <label>Name it<input id="look-name" value="${esc(sugg)}" maxlength="40"/></label>
+    <div class="modal-actions"><span></span><div>
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="look-save">Save ✨</button></div></div>`);
+  const inp = document.getElementById("look-name"); inp.focus(); inp.select();
+  const done = () => {
+    state.looks.unshift({ id: uid("of"), name: inp.value.trim() || "Untitled", slots: { ...state.outfit } });
+    state.daily.lookSaved = true;
+    save(); closeModal(); render(); toast("Saved to your Looks ✨");
+  };
+  document.getElementById("look-save").onclick = done;
+  inp.onkeydown = e => { if (e.key === "Enter") done(); };
+}
+function loadLook(id) {
+  const l = state.looks.find(o => o.id === id); if (!l) return;
+  state.outfit = { ...l.slots }; state.tab = "studio"; fx.equip = true; save(); render();
 }
 
-function saveCurrentOutfit() {
-  const ids = Object.values(state.outfit).filter(Boolean);
-  if (!ids.length) { toast("Put something on the model first."); return; }
-  const name = prompt("Name this outfit:", "Outfit " + (state.savedOutfits.length + 1));
-  if (name === null) return;
-  state.savedOutfits.unshift({
-    id: uid("of"), name: name.trim() || "Untitled",
-    slots: { ...state.outfit }, modelId: state.activeModelId,
-  });
-  save(); render();
-  toast("Saved ✨");
-}
-
-function loadOutfit(of) {
-  state.outfit = { ...of.slots };
-  if (of.modelId) state.activeModelId = of.modelId;
-  state.tab = "studio";
-  save(); render();
-}
-
-/* ===================================================================
- * ITEM CRUD
- * =================================================================== */
+/* ---------- items ---------- */
 function addOrUpdateItem(data, id) {
-  if (id) {
-    const it = itemById(id);
-    if (it) Object.assign(it, data);
-  } else {
-    state.items.unshift({
-      id: uid("it"), status: "clean", favorite: false, timesWorn: 0, lastWorn: null, notes: "", ...data,
-    });
-  }
+  if (id) { const it = itemById(id); if (it) Object.assign(it, data); }
+  else state.items.unshift({ id: uid("it"), status: "clean", favorite: false, timesWorn: 0, lastWorn: null, notes: "", ...data });
   save(); render();
 }
 function deleteItem(id) {
   state.items = state.items.filter(i => i.id !== id);
   for (const s of Object.keys(state.outfit)) if (state.outfit[s] === id) delete state.outfit[s];
-  state.savedOutfits.forEach(o => {
-    for (const s of Object.keys(o.slots)) if (o.slots[s] === id) delete o.slots[s];
-  });
+  state.looks.forEach(o => { for (const s of Object.keys(o.slots)) if (o.slots[s] === id) delete o.slots[s]; });
   save(); render();
 }
-function setStatus(id, status) { const it = itemById(id); if (it) { it.status = status; save(); render(); } }
-function toggleFav(id) { const it = itemById(id); if (it) { it.favorite = !it.favorite; save(); render(); } }
 function washAll() {
-  let n = 0;
-  state.items.forEach(i => { if (i.status !== "clean") { i.status = "clean"; n++; } });
-  save(); render();
-  toast(n ? `Freshly washed ${n} item${n > 1 ? "s" : ""} ✨` : "Everything's already clean!");
+  let n = 0; state.items.forEach(i => { if (!isClean(i)) { i.status = "clean"; n++; } });
+  save(); render(); toast(n ? `Washed ${n} piece${n > 1 ? "s" : ""} ✨🫧` : "Everything's already clean!");
 }
 
 /* ===================================================================
  * RENDER
  * =================================================================== */
 const app = () => document.getElementById("app");
+const TABS = [["town", "Town", "🗺️"], ["friends", "Friends", "💞"], ["studio", "Dress up", "👗"], ["home", "Home", "🏠"], ["closet", "Closet", "👚"]];
 
 function render() {
-  if (window.World) World.destroy();   // tear down any running play scene
+  if (window.World) World.destroy();
   const root = app();
-  root.innerHTML = `
-    ${header()}
-    <main class="screen">${{
-      studio: studioView, cafe: cafeView, world: worldView, closet: closetView,
-      outfits: outfitsView, laundry: laundryView, models: modelsView,
-    }[state.tab]()}</main>
-    ${nav()}
-  `;
+  const changed = fx.lastTab !== state.tab; fx.lastTab = state.tab;
+  let arrival = null;
+  if ((state.tab === "cafe" || state.tab === "town") && state.introDone && !state.daily.sigs.includes(outfitSig(state.outfit))) { arrival = computeImpressions(); save(); }
+  checkTasks();
+  const views = { town: townView, studio: studioView, cafe: cafeView, home: homeView, friends: friendsView, closet: closetView, world: worldView };
+  root.innerHTML = `${header()}<main class="screen ${changed ? "enter" : ""} screen-${state.tab}">${(views[state.tab] || townView)()}</main>${nav()}`;
   if (state.tab === "world" && window.World) {
-    const looks = {};
-    state.models.forEach(m => { looks[m.id] = state.cafe.looks[m.id] || (state.savedOutfits[0] && state.savedOutfits[0].slots) || {}; });
+    const looks = { ...state.npcLooks, me: state.outfit };
     World.mount(document.getElementById("world-mount"),
-      { models: state.models, activeModelId: state.activeModelId, looks, items: itemsByIdMap() });
+      { models: [state.player, ...state.npcs], activeModelId: "me", looks, items: itemsMap() });
   }
+  if (fx.equip) { fx.equip = false; const f = document.querySelector(".stage-fig"); if (f) { f.classList.add("pop"); sparkleBurst(f); } }
+  if (arrival) arrivalFx(arrival);
   wire();
-}
-
-function worldView() {
-  return `<section class="world"><div id="world-mount"></div></section>`;
+  if (!state.introDone) { if (!document.querySelector(".vn")) runIntro(); return; }
+  flushCelebrations();
 }
 
 function header() {
-  const clean = state.items.filter(isAvailable).length;
+  const v = Style.VIBES[state.dayVibe];
   return `<header class="topbar">
-    <div class="brand"><span class="logo">👗</span><h1>Jade's Closet</h1></div>
-    <div class="season-pick">
-      ${SEASONS.map(s => `<button class="chip ${state.season === s ? "on" : ""}" data-season="${s}">${s}</button>`).join("")}
+    <div class="brand"><span class="logo">🌸</span><h1>Jade's Closet</h1></div>
+    <div class="petals" title="Petals — Petalbrook's currency">🌸 <b>${state.petals}</b></div>
+    <div class="daypill" title="Today's vibe — dress for it for bonus love and petals">
+      <span class="dp-day">Day ${state.day}</span><span class="dp-vibe" style="--vc:${v.color}">${v.emoji} ${v.label} day</span>
     </div>
-    <div class="counts"><b>${clean}</b> clean · <b>${state.items.length - clean}</b> in wash</div>
   </header>`;
 }
-
 function nav() {
-  const tabs = [["studio", "Studio", "🪞"], ["cafe", "Café", "☕"], ["world", "World", "👹"],
-    ["closet", "Closet", "👚"], ["outfits", "Looks", "✨"], ["laundry", "Laundry", "🧺"], ["models", "Cast", "🙋"]];
-  return `<nav class="bottomnav">${tabs.map(([id, l, e]) =>
-    `<button class="navbtn ${state.tab === id ? "on" : ""}" data-tab="${id}">
-      <span class="ne">${e}</span><span>${l}</span>
-      ${id === "laundry" && state.items.some(i => i.status !== "clean")
-        ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav>`;
+  const anyStory = state.npcs.some(n => storyReady(n.id));
+  const active = state.tab === "world" ? "home" : state.tab === "cafe" ? "town" : state.tab;
+  return `<nav class="bottomnav">${TABS.map(([id, l, e]) =>
+    `<button class="navbtn ${active === id ? "on" : ""} ${id === "studio" ? "center" : ""}" data-tab="${id}">
+      <span class="ne">${e}</span><span class="nl">${l}</span>
+      ${id === "friends" && anyStory ? `<span class="dot"></span>` : ""}
+      ${id === "closet" && state.items.some(i => !isClean(i)) ? `<span class="dot soft"></span>` : ""}
+    </button>`).join("")}</nav>`;
 }
 
-/* ---------- STUDIO ---------- */
+/* ---------- little shared renderers ---------- */
+function bust(person, look, mood, extra = {}) {
+  return `<div class="bust">${Avatar.renderAvatar(person, look || {}, itemsMap(), { crop: "bust", mood, blink: false, ...extra })}</div>`;
+}
+function heartBar(id, compact) {
+  const r = rel(id), lv = levelOf(r.aff), L = Social.LEVELS;
+  const lo = L[lv].min, hi = lv < L.length - 1 ? L[lv + 1].min : 100;
+  const pct = lv === L.length - 1 ? 100 : Math.round(((r.aff - lo) / (hi - lo)) * 100);
+  const capped = r.aff >= capFor(r.ch) && r.ch < 3;
+  return `<div class="hbar ${compact ? "compact" : ""} ${capped ? "capped" : ""}" title="${r.aff}/100">
+    <div class="hfill" style="width:${pct}%"></div></div>`;
+}
+function vibeChip(k, extra = "") {
+  const v = Style.VIBES[k];
+  return `<span class="vchip ${extra}" style="--vc:${v.color}">${v.emoji} ${v.label}</span>`;
+}
+
+/* ---------- DRESS UP ---------- */
 function studioView() {
-  const model = activeModel();
-  const map = itemsByIdMap();
-  const svg = Avatar.renderAvatar(model, state.outfit, map);
-  const slotRows = SLOT_ORDER.filter(s => !(s === "dress" && (state.outfit.top || state.outfit.bottom)))
-    .filter(s => !((s === "top" || s === "bottom") && state.outfit.dress))
-    .map(slot => {
-      const it = map[state.outfit[slot]];
-      const locked = state.locks[slot];
-      return `<div class="slotrow ${it ? "filled" : ""}">
-        <button class="lockbtn ${locked ? "on" : ""}" data-lock="${slot}" title="lock">${locked ? "🔒" : "🔓"}</button>
-        <span class="slotname">${slot}</span>
-        <span class="slotval">${it ? it.name : "<i>empty</i>"}</span>
-        ${it ? `<button class="x" data-clearslot="${slot}">✕</button>` : ""}
-      </div>`;
-    }).join("");
+  const map = itemsMap();
+  const sc = Style.outfitScore(state.outfit, map).score;
+  const gr = Style.grade(sc);
+  const sh = Style.vibeShares(Style.outfitVibes(state.outfit, map)).slice(0, 3);
+  const empty = !Object.keys(state.outfit).length;
+  const mood = empty ? "shy" : sc >= 90 ? "love" : sc >= 70 ? "happy" : sc >= 40 ? "neutral" : "meh";
+  const svg = Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood });
+  const matchDay = sh.length && sh[0][0] === state.dayVibe;
+  const ring = 2 * Math.PI * 26;
+
+  const wearing = SLOT_ORDER.filter(s => state.outfit[s] && map[state.outfit[s]]).map(s => {
+    const it = map[state.outfit[s]];
+    return `<span class="wchip">
+      <button class="wlock ${state.locks[s] ? "on" : ""}" data-act="lock" data-slot="${s}" title="Lock for Surprise me">${state.locks[s] ? "🔒" : "🔓"}</button>
+      <span class="wname">${esc(it.name)}</span>
+      <button class="wx" data-act="clearslot" data-slot="${s}" aria-label="Take off">✕</button></span>`;
+  }).join("");
+
+  const cat = state.rackCat;
+  const rackItems = state.items.filter(i => i.category === cat)
+    .sort((a, b) => (isClean(b) - isClean(a)) || (b.favorite - a.favorite) || a.name.localeCompare(b.name));
+  const rack = rackItems.map(i => {
+    const on = state.outfit[CATEGORIES[i.category].slot] === i.id;
+    return `<button class="rtile ${on ? "on" : ""} ${isClean(i) ? "" : "dirty"}" data-act="equip" data-id="${i.id}" title="${esc(i.name)}">
+      <span class="rimg" style="--c:${i.color}">${i.photo ? `<img src="${i.photo}" alt=""/>` : Avatar.renderItemIcon(i)}</span>
+      <span class="rname">${esc(i.name)}</span>
+      ${i.favorite ? `<span class="rfav">★</span>` : ""}${isClean(i) ? "" : `<span class="rwash">🧺</span>`}
+      ${on ? `<span class="ron">✓</span>` : ""}
+    </button>`;
+  }).join("") + `<button class="rtile add" data-act="additem" data-cat="${cat}"><span class="rimg">＋</span><span class="rname">Add ${CATEGORIES[cat].label.toLowerCase().replace(/s$/, "")}</span></button>`;
+
+  const preds = state.present.filter(id => npcById(id)).map(id => {
+    const n = npcById(id), r = rel(id);
+    let face = "❔";
+    if (!n) return "";
+    if (r.met && !empty) { const m = Style.tasteMatch(n.likes, state.outfit, map); face = m > .45 ? "😍" : m > .1 ? "🙂" : m > -.1 ? "😐" : "😬"; }
+    else if (r.met) face = "🫣";
+    return `<div class="pred" title="${esc(n.name)}">${bust(n, state.npcLooks[id], "neutral")}<span class="pface">${face}</span></div>`;
+  }).join("");
 
   return `<section class="studio">
-    <div class="stage">
-      <div class="model-frame">${svg}</div>
-      <div class="model-tag">${model.name}</div>
+    <div class="stage-card">
+      <div class="stage-bg"><div class="mirror"></div><div class="bulbs">${"<i></i>".repeat(9)}</div><div class="floor"></div></div>
+      <div class="score" title="Style score">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="sc-track"/>
+          <circle cx="32" cy="32" r="26" class="sc-fill" stroke-dasharray="${ring}" stroke-dashoffset="${ring * (1 - sc / 100)}"/></svg>
+        <div class="sc-num">${sc}</div>
+      </div>
+      <div class="grade"><span>${gr.emoji}</span> ${gr.label}</div>
+      <div class="vibes">${sh.map(([k]) => vibeChip(k, k === state.dayVibe ? "match" : "")).join("") || `<span class="vchip ghost">no vibe yet</span>`}</div>
+      <div class="stage-fig">${svg}</div>
+      <div class="nameplate">${esc(state.player.name)}</div>
+      ${matchDay ? `<div class="daymatch">✨ Matches today's vibe!</div>` : ""}
     </div>
+
     <div class="studio-side">
       <div class="actions">
-        <button class="btn primary" id="shuffle">🎲 Surprise me</button>
-        <button class="btn" id="saveoutfit">💾 Save outfit</button>
-        <button class="btn" id="wear">✅ Wear today</button>
+        <button class="btn" data-act="shuffle">🎲 Surprise me</button>
+        <button class="btn" data-act="savelook">💾 Save look</button>
+        <button class="btn ghost icon" data-act="undress" title="Take everything off">🧽</button>
       </div>
-      <div class="slotlist">${slotRows}</div>
-      <p class="hint">Tap items in your <b>Closet</b> to dress the model. Lock 🔒 a piece to keep it while you reshuffle.</p>
+      ${wearing ? `<div class="wearing">${wearing}</div>` : `<p class="hint">Pick pieces below to try them on 👇</p>`}
+
+      <div class="rack-card">
+        <div class="cats">${Object.entries(CATEGORIES).map(([k, c]) =>
+          `<button class="cat ${cat === k ? "on" : ""}" data-act="rackcat" data-cat="${k}"><span>${c.icon}</span>${c.label}</button>`).join("")}</div>
+        <div class="rack">${rack}</div>
+        <div class="season-row">
+          <span class="muted">Surprise me uses clean clothes for</span>
+          <div class="seg">${SEASONS.map(s => `<button class="${state.season === s ? "on" : ""}" data-act="season" data-season="${s}" title="${s}">${SEASON_EMOJI[s]}</button>`).join("")}</div>
+        </div>
+      </div>
+
+      <div class="go-card">
+        <div class="go-preds">${preds}</div>
+        ${(() => { const fresh = !state.daily.sigs.includes(outfitSig(state.outfit)); const first = !state.daily.sigs.length;
+          return `<div class="go-text"><b>${first ? "Ready? Head out!" : fresh ? "New look! Show it off" : "Back to town"}</b><span class="muted">${first
+            ? `${Style.VIBES[state.dayVibe].emoji} ${Style.VIBES[state.dayVibe].label} day · everyone will see your fit`
+            : fresh ? "Fresh reactions + petals if it beats your best score today" : "They've already seen this outfit today"}</span></div>`; })()}
+        <button class="btn primary big" data-tab="town">🚪 Out</button>
+      </div>
     </div>
   </section>`;
 }
 
 /* ---------- CAFÉ ---------- */
-function cafeBackdrop() {
-  const bulbs = [60, 150, 240, 330, 420, 510, 600, 690, 780, 860]
-    .map((x, i) => `<circle cx="${x}" cy="${44 + (i % 2 ? 10 : 2)}" r="7" fill="${["#f7a8c4", "#f9d78a", "#a8d8f0", "#c3a6e0"][i % 4]}" stroke="#fff" stroke-width="1.5"/>`).join("");
-  return `<svg class="cafe-bg" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe7f1"/><stop offset="1" stop-color="#f3d4e6"/></linearGradient>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3f2"/><stop offset="1" stop-color="#eaf7fb"/></linearGradient>
-      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c89f"/><stop offset="1" stop-color="#d3ad7f"/></linearGradient>
-    </defs>
-    <rect width="900" height="306" fill="url(#wall)"/>
-    <rect y="300" width="900" height="60" fill="url(#wood)"/>
-    <g stroke="#c79f73" stroke-width="2" opacity=".45"><line x1="0" y1="320" x2="900" y2="320"/><line x1="0" y1="342" x2="900" y2="342"/></g>
-    <!-- window -->
-    <rect x="58" y="58" width="206" height="176" rx="10" fill="#fff"/>
-    <rect x="70" y="70" width="182" height="152" rx="6" fill="url(#sky)"/>
-    <circle cx="224" cy="100" r="15" fill="#fff6c8" opacity=".9"/>
-    <path d="M70,200 q40,-28 90,0 q40,-24 90,0 L252,222 L70,222 Z" fill="#bfe0c0"/>
-    <line x1="161" y1="70" x2="161" y2="222" stroke="#fff" stroke-width="6"/>
-    <line x1="70" y1="146" x2="252" y2="146" stroke="#fff" stroke-width="6"/>
-    <rect x="150" y="230" width="36" height="22" rx="4" fill="#d98a6a"/>
-    <g fill="#7cb083"><path d="M168,230 C161,212 157,202 159,196 C167,204 169,216 168,230Z"/><path d="M168,230 C175,212 179,202 177,196 C169,204 167,216 168,230Z"/></g>
-    <!-- string lights -->
-    <path d="M0,30 Q150,70 300,32 T600,30 T900,34" fill="none" stroke="#c9a36a" stroke-width="2"/>
-    ${bulbs}
-    <!-- framed heart art -->
-    <g transform="translate(560,78)"><rect width="80" height="92" rx="6" fill="#fff" stroke="#d6a98f" stroke-width="4"/>
-      <path d="M40,36 C34,24 16,26 16,42 C16,56 40,70 40,70 C40,70 64,56 64,42 C64,26 46,24 40,36 Z" fill="#f48fb1"/></g>
-    <!-- wall shelf with pots -->
-    <g transform="translate(676,150)"><rect x="0" y="40" width="156" height="8" rx="3" fill="#cfa06f"/>
-      <rect x="14" y="16" width="24" height="24" rx="4" fill="#e8a06a"/><path d="M26,16 C20,2 16,-2 24,-4 C28,4 28,10 26,16Z" fill="#7cb083"/>
-      <rect x="64" y="20" width="22" height="20" rx="4" fill="#b6889c"/><circle cx="75" cy="14" r="9" fill="#9ccc79"/>
-      <rect x="110" y="14" width="24" height="26" rx="4" fill="#8fb8d8"/><path d="M122,14 C114,0 112,-6 120,-6 C124,2 126,8 122,14Z" fill="#7cb083"/></g>
-    <!-- hanging café sign -->
-    <g transform="translate(382,38)"><line x1="40" y1="0" x2="40" y2="20" stroke="#b98a5a" stroke-width="2"/>
-      <rect x="-2" y="20" width="84" height="34" rx="9" fill="#fff" stroke="#d6a98f" stroke-width="3"/>
-      <text x="40" y="44" text-anchor="middle" font-family="Fraunces, serif" font-size="21" fill="#d6629b">café ♡</text></g>
-    <!-- bistro table -->
-    <g transform="translate(792,236)"><ellipse cx="44" cy="6" rx="46" ry="11" fill="#ecceb2"/><rect x="40" y="12" width="8" height="52" fill="#cfa06f"/><ellipse cx="44" cy="64" rx="28" ry="7" fill="#cfa06f"/>
-      <path d="M32,-8 L56,-8 L53,8 L35,8 Z" fill="#eafaf3" stroke="#3f2a3a" stroke-width="1.5"/><path d="M34,-1 L54,-1 L53,8 L35,8 Z" fill="#9ccc79"/></g>
-  </svg>`;
-}
-
 function cafeView() {
-  const map = itemsByIdMap();
-  const cafe = state.cafe;
-  const figs = state.models.map(m => {
-    const look = cafe.looks[m.id] || {};
-    const drink = cafe.drinks[m.id] || null;
-    const line = cafe.lines[m.id];
-    const svg = Avatar.renderAvatar(m, look, map, { flat: true, drink });
-    return `<div class="cafe-model">
-      <div class="bubble ${line ? "" : "hide"}">${line ? esc(line) : ""}</div>
-      <div class="cafe-fig">${svg}</div>
-      <div class="cafe-name">${esc(m.name)} ${drink === "matcha" ? "🍵" : drink === "coffee" ? "☕" : ""}</div>
-      <div class="cafe-ctrls">
-        <button class="mini ${drink === "coffee" ? "on" : ""}" data-cafedrink="${m.id}|coffee" title="coffee">☕</button>
-        <button class="mini ${drink === "matcha" ? "on" : ""}" data-cafedrink="${m.id}|matcha" title="matcha">🍵</button>
-        <button class="mini" data-cafeline="${m.id}" title="say something">💬</button>
-      </div>
-    </div>`;
+  const map = itemsMap();
+  const present = state.present.filter(id => state.spots[id] === "cafe").map(npcById).filter(Boolean);
+  const absent = [];
+  const b = baristaId();
+  const people = present.map(n => {
+    const r = rel(n.id), t = r.t, imp = state.impressions[n.id];
+    const mood = t.talk ? "happy" : imp ? imp.mood : "neutral";
+    const bubble = !t.talk && imp ? `<div class="bubble">${esc(imp.line)}</div>` : "";
+    const ready = storyReady(n.id) && !t.talk;
+    return `<button class="person ${n.id === b ? "barista" : ""}" data-act="npc" data-id="${n.id}" style="--pc:${n.color}">
+      ${bubble}
+      ${ready ? `<span class="excl" title="Has something to tell you">!</span>` : ""}
+      <div class="pfig">${Avatar.renderAvatar(n, state.npcLooks[n.id], map, { flat: true, mood, drink: state.npcDrinks[n.id] })}</div>
+      <div class="ptag"><span class="pname">${n.emoji} ${esc(n.name)}</span>${heartBar(n.id, true)}
+        <span class="pdone">${t.talk ? "💬" : ""}${t.treat ? "🎁" : ""}${t.comp ? "💖" : ""}${t.hang ? "🎉" : ""}</span></div>
+      ${n.id === b ? `<div class="counter"></div>` : ""}
+    </button>`;
   }).join("");
+  const me = `<div class="person me">
+      <div class="pfig">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
+      <div class="ptag"><span class="pname">⭐ You</span></div></div>`;
+  const barista = npcById(b);
+  const vibeLine = barista ? `<b>${esc(barista.name)}:</b> “${esc(Social.DAY_VIBE_LINES[state.dayVibe])}”` : esc(Social.DAY_VIBE_LINES[state.dayVibe]);
+
   return `<section class="cafe">
-    <div class="cafe-bar">
-      <button class="btn primary" id="cafe-chat">💬 Let them gossip</button>
-      <button class="btn" id="cafe-looks">🎲 New looks</button>
-      <button class="btn" id="cafe-coffee">☕ Coffee round</button>
-      <button class="btn" id="cafe-matcha">🍵 Matcha round</button>
+    <div class="cafe-head">
+      <div><h2>Café Lumière</h2><p class="muted small">${vibeLine}</p></div>
+      <button class="btn ghost" data-tab="town">← Town</button>
     </div>
     <div class="cafe-scene">
-      <div class="cafe-inner" style="min-width:${state.models.length * 176 + 30}px">
-        ${cafeBackdrop()}
-        <div class="cafe-row">${figs}</div>
+      <div class="cafe-track">
+        <div class="cafe-deco">
+          <div class="cd-lights">${"<i></i>".repeat(14)}</div>
+          <div class="cd-window"><span class="cd-sun"></span></div>
+          <div class="cd-sign">café ♡</div>
+          <div class="cd-menu"><b>MENU</b>${Object.values(Social.DRINKS).map(d => `<span>${d.emoji} ${d.label}</span>`).join("")}</div>
+          <div class="cd-plant">🪴</div><div class="cd-plant r">🌿</div>
+        </div>
+        <div class="cafe-row">${me}${people}</div>
+        <div class="cafe-floor"></div>
       </div>
     </div>
-    <p class="hint cafe-hint">Their looks come from your saved <b>Looks</b>. Tap ☕/🍵 to hand them a drink, 💬 to make them gossip. Change a model's makeup &amp; hair over in <b>Cast</b>.</p>
+    <p class="hint center">Tap someone to talk, treat them to a drink or pay them a compliment.</p>
+    ${absent.length ? `<div class="away">${absent.map(n => `<span class="awaychip">${bust(n, state.npcLooks[n.id], "neutral")}<span><b>${esc(n.name)}</b> is ${esc(AWAY[n.id] || "busy today")}</span></span>`).join("")}</div>` : ""}
   </section>`;
 }
 
-function rngLine() { return CAFE_LINES[Math.floor(rng() * CAFE_LINES.length)]; }
-function cafeGossip() { state.models.forEach(m => { state.cafe.lines[m.id] = rngLine(); }); save(); render(); }
-function cafeLine(id) { state.cafe.lines[id] = rngLine(); save(); render(); }
-function cafeNewLooks() {
-  const presets = state.savedOutfits.filter(o => o.preset);
-  const pool = presets.length ? presets : state.savedOutfits;
-  if (!pool.length) { toast("Save some Looks first ✨"); return; }
-  state.models.forEach(m => { const o = pool[Math.floor(rng() * pool.length)]; state.cafe.looks[m.id] = { ...o.slots }; });
-  save(); render();
+function arrivalFx({ res, vibeMatch, repeat, empty, bonus, change }) {
+  setTimeout(() => {
+    Object.entries(res).forEach(([id, r], k) => {
+      const el = document.querySelector(`.person[data-id="${id}"] .pfig, .tnpc[data-id="${id}"] .tfig`);
+      if (el && r.d) setTimeout(() => floatText(el, (r.d > 0 ? "+" : "") + r.d + " ❤", r.d > 0 ? "up" : "down"), k * 220);
+    });
+    if (empty) toast("Everyone stares. Maybe… get dressed? 🫣");
+    else if (vibeMatch) toast(`✨ You matched today's vibe! Style bonus +${bonus} 🌸`);
+    else if (repeat) toast("Same outfit as yesterday… they noticed 👀");
+    else if (change) toast(bonus ? `👗 New look! Better score → +${bonus} 🌸` : "👗 Outfit change! Everyone takes a second look");
+    else if (bonus) toast(`👗 Style bonus: +${bonus} 🌸`);
+  }, 350);
 }
-function cafeDrink(id, type) { state.cafe.drinks[id] = state.cafe.drinks[id] === type ? null : type; save(); render(); }
-function cafeRound(type) {
-  state.models.forEach(m => { state.cafe.drinks[m.id] = type; }); save(); render();
-  toast(type === "matcha" ? "Matcha for everyone 🍵💚" : "Coffee round on the house ☕✨");
+
+/* bottom sheet for one regular */
+function openNpcSheet(id) {
+  const n = npcById(id); if (!n) return;
+  const r = rel(id), t = r.t, lv = levelOf(r.aff), L = Social.LEVELS;
+  const ready = storyReady(id);
+  const capped = r.aff >= capFor(r.ch) && r.ch < 3;
+  const canHang = lv >= 2;
+  const imp = state.impressions[id];
+  modal(`<div class="npc-sheet" style="--pc:${n.color}">
+    <div class="ns-head">
+      ${bust(n, state.npcLooks[id], imp ? imp.mood : "happy")}
+      <div class="ns-info">
+        <div class="ns-name">${n.emoji} ${esc(n.name)} <span class="muted">· ${esc(n.role)}</span></div>
+        <div class="ns-level">${L[lv].emoji} ${L[lv].name}</div>
+        ${heartBar(id)}
+        ${capped ? `<div class="ns-note">🔒 ${esc(n.name)} has something to tell you — talk to grow closer</div>` : ""}
+      </div>
+    </div>
+    <div class="ns-actions">
+      <button class="act ${ready ? "story" : ""}" data-act="talk" data-id="${id}" ${t.talk ? "disabled" : ""}>
+        <span class="ai">${ready ? "📖" : "💬"}</span><b>${ready ? "Their story" : "Talk"}</b><small>${t.talk ? "Talked today" : ready ? `Chapter ${r.ch + 1}` : "Small talk"}</small></button>
+      <button class="act" data-act="treat" data-id="${id}" ${t.treat ? "disabled" : ""}>
+        <span class="ai">🎁</span><b>Treat</b><small>${t.treat ? "Treated today" : `Drink · ${TREAT_COST} 🌸`}</small></button>
+      <button class="act" data-act="compliment" data-id="${id}" ${t.comp ? "disabled" : ""}>
+        <span class="ai">💖</span><b>Compliment</b><small>${t.comp ? "Done today" : "Their look"}</small></button>
+      <button class="act" data-act="hangout" data-id="${id}" ${!canHang || t.hang ? "disabled" : ""}>
+        <span class="ai">${canHang ? "🎉" : "🔒"}</span><b>Hang out</b><small>${!canHang ? "At Friend level" : t.hang ? "Done today" : "Go somewhere"}</small></button>
+    </div>
+    <button class="linkbtn" data-act="profile" data-id="${id}">See ${esc(n.name)}'s profile →</button>
+  </div>`, { cls: "sheet" });
+}
+
+function openTreat(id) {
+  const n = npcById(id);
+  modal(`<h2>🎁 Treat ${esc(n.name)}</h2><p class="muted">What are they having? <b>${TREAT_COST} 🌸</b> each · you have ${state.petals} 🌸</p>
+    <div class="drinks">${Object.entries(Social.DRINKS).map(([k, d]) =>
+      `<button class="drink" data-act="give" data-id="${id}" data-drink="${k}"><span>${d.emoji}</span>${d.label}</button>`).join("")}</div>`, { cls: "sheet" });
+}
+const TREAT_COST = 6;
+function giveDrink(id, drink) {
+  const n = npcById(id), r = rel(id);
+  if (state.petals < TREAT_COST) { closeModal(true); return toast(`You need ${TREAT_COST} 🌸 for a drink`); }
+  state.petals -= TREAT_COST; state.daily.treated += 1;
+  closeModal();
+  const fav = n.drink === drink;
+  r.t.treat = true; state.npcDrinks[id] = drink;
+  const g = gain(id, fav ? 6 : 2);
+  if (fav) r.known.drink = true;
+  save();
+  const line = fav ? pick(["My FAVOURITE?! How did you know?! 🥹", "You remembered! Okay, I'm emotional.", "This is exactly what I wanted!"])
+                   : pick(["Ooh, thank you! 💛", "Aw, that's sweet of you!", "For me? Thanks!"]);
+  miniScene(id, fav ? "love" : "happy", line, g.real);
+}
+function doCompliment(id) {
+  const n = npcById(id), r = rel(id), c = Social.contentFor(n);
+  closeModal();
+  r.t.comp = true; state.daily.complimented += 1; state.petals += 3;
+  const g = gain(id, (n.tones.sweet ?? 2) < 0 ? 1 : 3);
+  save();
+  miniScene(id, (n.tones.sweet ?? 2) < 0 ? "happy" : "shy", pick(c.compliment), g.real, `You: “I love your look today.”`);
+}
+function doTalk(id) {
+  const n = npcById(id), r = rel(id), c = Social.contentFor(n);
+  closeModal();
+  r.t.talk = true; state.daily.talked += 1; state.petals += 8; save();
+  if (storyReady(id)) {
+    const ch = c.story[r.ch];
+    runScene({ npc: n, beats: ch.beats, scene: ch.scene, title: `${n.name} · ${ch.title}`, story: true,
+      onDone: () => {
+        r.ch += 1;
+        gain(id, 4); state.petals += 30;
+        addMemory(id, ch.memory, ch.scene);
+        save();
+        setTimeout(() => toast(`📸 New memory: ${ch.memory}`), 400);
+      } });
+  } else {
+    const lv = levelOf(r.aff);
+    const greet = pick(Social.GREET[lv]).replace(/\{name\}/g, n.name);
+    const pool = c.small.concat(Social.SHARED_SMALL);
+    const a = pick(pool); const b = pick(pool.filter(x => x !== a));
+    const beats = [{ m: lv >= 3 ? "happy" : "neutral", s: greet }, a, b, { m: "happy", s: pick(Social.BYE) }].filter(Boolean);
+    runScene({ npc: n, beats, scene: "window", title: n.name });
+  }
+}
+function openHangout(id) {
+  const n = npcById(id);
+  modal(`<h2>🎉 Hang out with ${esc(n.name)}</h2><p class="muted">Where to?</p>
+    <div class="drinks">${Object.entries(Social.HANGOUTS).map(([k, h]) =>
+      `<button class="drink" data-act="hang" data-id="${id}" data-place="${k}"><span>${h.emoji}</span>${h.label}</button>`).join("")}</div>`, { cls: "sheet" });
+}
+function doHangout(id, place) {
+  const n = npcById(id), r = rel(id), h = Social.HANGOUTS[place];
+  closeModal();
+  r.t.hang = true; save();
+  runScene({ npc: n, beats: h.beats, scene: h.scene, title: `${h.emoji} ${h.label} with ${n.name}`, hangout: true,
+    onDone: () => {
+      gain(id, 3); state.petals += 15;
+      if (!r.places.includes(place)) { r.places.push(place); addMemory(id, `${h.label} with ${n.name} ${h.emoji}`, h.scene); setTimeout(() => toast("📸 New memory saved!"), 400); }
+      save();
+    } });
+}
+
+/* a one-liner reaction popup (treat / compliment) */
+function miniScene(id, mood, line, d, preface) {
+  const n = npcById(id);
+  modal(`<div class="mini-scene" style="--pc:${n.color}">
+    <div class="ms-fig">${Avatar.renderAvatar(n, state.npcLooks[id], itemsMap(), { flat: true, mood, drink: state.npcDrinks[id] })}</div>
+    <div class="ms-bubble">${preface ? `<div class="ms-you">${esc(preface)}</div>` : ""}<b>${esc(n.name)}</b>${esc(line)}</div>
+    ${d ? `<div class="ms-gain ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d} ❤</div>` : `<div class="ms-gain muted">❤ maxed for now — try talking</div>`}
+    <button class="btn primary" data-close>Aww 💛</button>
+  </div>`, { cls: "sheet-center", onClose: () => render() });
+  if (mood === "love") hearts(document.querySelector(".ms-fig"));
+}
+
+/* ===================================================================
+ * SCENE PLAYER (visual-novel style)
+ * =================================================================== */
+function runScene({ npc, beats, scene, title, onDone, story, hangout, guide, look, items, fns }) {
+  const c = guide ? { react: { good: ["Wonderful!"], ok: ["Ha, fair."], bad: ["Oh!"] } } : Social.contentFor(npc);
+  const map = items || itemsMap();
+  const npcLook = look || state.npcLooks[npc.id];
+  const queue = beats.map(b => ({ ...b }));
+  const ov = document.createElement("div");
+  ov.className = `vn scene-${scene || "window"}`;
+  ov.innerHTML = `
+    <div class="vn-bg"><div class="vn-deco"></div></div>
+    <div class="vn-top">
+      <div class="vn-title">${esc(title || npc.name)}${story ? ` <span class="tagstory">story</span>` : ""}</div>
+      <div class="vn-meter"><span class="vn-lv"></span><div class="vn-bar">${heartBar(npc.id)}</div></div>
+    </div>
+    <div class="vn-stage">
+      <div class="vn-npc"></div>
+      <div class="vn-me">${Avatar.renderAvatar(state.player, state.outfit, itemsMap(), { flat: true, mood: "happy" })}</div>
+    </div>
+    <div class="vn-box">
+      <div class="vn-name"></div>
+      <div class="vn-text"></div>
+      <div class="vn-choices"></div>
+      <div class="vn-next">tap ▸</div>
+    </div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add("in"));
+  const $ = s => ov.querySelector(s);
+  let typing = null, full = "", waitingChoice = false, cur = null;
+
+  const setNpc = mood => { $(".vn-npc").innerHTML = Avatar.renderAvatar(npc, npcLook, map, { flat: true, mood, drink: state.npcDrinks[npc.id] }); };
+  const setMeter = () => {
+    if (guide) { ov.querySelector(".vn-meter").style.display = "none"; return; }
+    const r = rel(npc.id), lv = levelOf(r.aff);
+    $(".vn-lv").textContent = `${Social.LEVELS[lv].emoji} ${Social.LEVELS[lv].name}`;
+    $(".vn-bar").innerHTML = heartBar(npc.id);
+  };
+  const say = (who, text, cls) => {
+    const box = $(".vn-box");
+    box.classList.toggle("narr", cls === "narr");
+    box.classList.toggle("you", cls === "you");
+    $(".vn-name").textContent = who;
+    const segs = String(text).split(/(\*[^*]+\*)/).filter(Boolean).map(s => s.startsWith("*") ? { t: s.slice(1, -1), em: true } : { t: s, em: false });
+    full = segs.map(s => s.em ? `<em>${esc(s.t)}</em>` : esc(s.t)).join("");
+    const total = segs.reduce((a, s) => a + s.t.length, 0);
+    let n = 0;
+    clearInterval(typing);
+    const draw = () => {
+      let left = n;
+      $(".vn-text").innerHTML = segs.map(s => { const part = s.t.slice(0, Math.max(0, left)); left -= s.t.length; return s.em ? `<em>${esc(part)}</em>` : esc(part); }).join("");
+    };
+    typing = setInterval(() => { n += 2; draw(); if (n >= total) { clearInterval(typing); typing = null; afterType(); } }, 22);
+    draw();
+  };
+  const finishTyping = () => { if (typing) { clearInterval(typing); typing = null; $(".vn-text").innerHTML = full; afterType(); } };
+  const afterType = () => {
+    if (cur && cur.c && !cur._answered) {
+      waitingChoice = true;
+      $(".vn-next").style.visibility = "hidden";
+      $(".vn-choices").innerHTML = cur.c.map((ch, k) => {
+        const tn = Social.TONES[ch.tone] || { emoji: "💬" };
+        return `<button class="vn-choice" data-k="${k}" style="--d:${k * 60}ms"><span class="tone">${tn.emoji}</span>${esc(ch.t)}</button>`;
+      }).join("");
+    } else { $(".vn-next").style.visibility = "visible"; }
+  };
+  const next = () => {
+    $(".vn-choices").innerHTML = "";
+    cur = queue.shift();
+    if (!cur) return finish();
+    if (cur.fn) {
+      ov.classList.add("paused");
+      const resume = () => { ov.classList.remove("paused"); ov.querySelector(".vn-me").innerHTML = Avatar.renderAvatar(state.player, state.outfit, itemsMap(), { flat: true, mood: "happy" }); next(); };
+      return fns[cur.fn](resume);
+    }
+    cur = { ...cur, s: String(cur.s).replace(/\{me\}/g, state.player.name) };
+    const narr = /^\*[^*]+\*$/.test(cur.s.trim());
+    if (cur.who === "you") { say(state.player.name, cur.s, "you"); return; }
+    setNpc(cur.m || "neutral");
+    say(narr ? "" : npc.name, cur.s, narr ? "narr" : "");
+  };
+  const choose = k => {
+    const ch = cur.c[k];
+    cur._answered = true; waitingChoice = false;
+    $(".vn-choices").innerHTML = "";
+    let d = ch.d != null ? ch.d : toneDelta(npc, ch.tone) + (hangout ? 2 : 0);
+    const q = d >= 3 ? "good" : d >= 1 ? "ok" : "bad";
+    const reply = ch.r || pick(c.react[q]);
+    const rmood = ch.rm || (q === "good" ? (ch.tone === "funny" ? "laugh" : rng() < .5 ? "love" : "happy") : q === "ok" ? "happy" : "meh");
+    const g = guide ? { real: 0 } : gain(npc.id, d);
+    save();
+    queue.unshift({ m: rmood, s: reply, _gain: g.real, _capped: g.capped });
+    queue.unshift({ who: "you", s: ch.t });
+    next();
+  };
+  const origNext = next;
+  const step = () => {
+    if (typing) return finishTyping();
+    if (waitingChoice || ov.classList.contains("paused")) return;
+    origNext();
+    if (cur && cur._gain) {
+      floatText(ov.querySelector(".vn-npc"), (cur._gain > 0 ? "+" : "") + cur._gain + " ❤", cur._gain > 0 ? "up" : "down");
+      if (cur._gain >= 6) hearts(ov.querySelector(".vn-npc"));
+      setMeter();
+    }
+  };
+  let finished = false;
+  const finish = () => {
+    if (finished) return; finished = true;
+    clearInterval(typing);
+    ov.classList.remove("in"); ov.classList.add("out");
+    setTimeout(() => { ov.remove(); if (onDone) onDone(); save(); render(); }, 260);
+  };
+  ov.addEventListener("click", e => {
+    if (finished) return;
+    const b = e.target.closest(".vn-choice");
+    if (b) { e.stopPropagation(); return choose(+b.dataset.k); }
+    step();
+  });
+  setMeter();
+  next();
+}
+
+/* ---------- FRIENDS ---------- */
+function friendsView() {
+  const L = Social.LEVELS;
+  const besties = state.npcs.filter(n => levelOf(rel(n.id).aff) >= 4).length;
+  const friends = state.npcs.filter(n => levelOf(rel(n.id).aff) >= 2).length;
+  const cards = state.npcs.slice().sort((a, b) => rel(b.id).aff - rel(a.id).aff).map(n => {
+    const r = rel(n.id), lv = levelOf(r.aff), ready = storyReady(n.id);
+    const known = r.known.vibes.map(k => vibeChip(k)).join("");
+    const unknownCount = Object.values(n.likes).filter(v => v > .3).length - r.known.vibes.length;
+    return `<button class="fcard" data-act="profile" data-id="${n.id}" style="--pc:${n.color}">
+      ${ready ? `<span class="excl">!</span>` : ""}
+      ${bust(n, state.npcLooks[n.id], lv >= 3 ? "love" : lv >= 1 ? "happy" : "neutral")}
+      <div class="fbody">
+        <div class="fname">${n.emoji} ${esc(n.name)} <span class="muted">· ${esc(n.role)}</span></div>
+        <div class="flevel">${L[lv].emoji} ${L[lv].name}${!r.met ? ` <span class="muted">· not met yet</span>` : ""}</div>
+        ${heartBar(n.id)}
+        <div class="flikes"><span class="muted">Loves</span> ${known}${unknownCount > 0 ? `<span class="vchip ghost">${"?".repeat(Math.min(3, unknownCount))}</span>` : ""}
+          <span class="muted">· drinks</span> ${r.known.drink ? Social.DRINKS[n.drink].emoji : "❔"}</div>
+        <div class="fstory">${[0, 1, 2].map(k => `<i class="${r.ch > k ? "done" : ready && r.ch === k ? "ready" : ""}"></i>`).join("")}<span class="crown ${lv >= 4 ? "on" : ""}">👑</span></div>
+      </div>
+    </button>`;
+  }).join("");
+  const album = state.memories.length
+    ? `<div class="album">${state.memories.map(polaroid).join("")}</div>`
+    : `<p class="empty">📸 No memories yet. Finish someone's story chapter or hang out to fill your album.</p>`;
+  return `<section class="friends">
+    <div class="stats">
+      <div class="stat"><b>${friends}</b><span>friends</span></div>
+      <div class="stat"><b>${besties}</b><span>besties 👑</span></div>
+      <div class="stat"><b>${state.memories.length}</b><span>memories</span></div>
+      <div class="stat"><b>${state.day}</b><span>days</span></div>
+    </div>
+    <h2 class="sec">💞 Your people</h2>
+    <div class="fgrid">${cards}<button class="fcard add" data-act="addnpc"><span class="plus">＋</span><div class="fbody"><div class="fname">New neighbour</div><div class="muted">Someone new moves into Petalbrook</div></div></button></div>
+    <h2 class="sec">🌱 Little townsfolk</h2>
+    <div class="critters">${Mascots.keys.map(k => { const m = Mascots.MASCOTS[k], n = state.critters[k] || 0;
+      return `<div class="crcard" style="--pc:${m.color}">${Mascots.svg(k)}<b>${m.name}</b><small>${m.blurb}</small>
+        <span class="cr-hearts">${[0, 1, 2].map(i => `<span class="${n > i ? "on" : ""}">♥</span>`).join("")}</span></div>`; }).join("")}</div>
+    <h2 class="sec">📸 Memories</h2>
+    ${album}
+  </section>`;
+}
+function polaroid(m, small) {
+  const n = npcById(m.npcId); const map = itemsMap();
+  if (!n) return "";
+  return `<div class="polaroid ${small ? "sm" : ""}" style="--rot:${((m.id.length * 7 + m.day * 13) % 9) - 4}deg">
+    <div class="pphoto scene-${m.scene || "window"}">
+      <div class="pp-me">${Avatar.renderAvatar(state.player, m.look, map, { flat: true, mood: "happy", blink: false })}</div>
+      <div class="pp-them">${Avatar.renderAvatar(n, m.npcLook, map, { flat: true, mood: m.mood || "love", drink: m.drink, blink: false })}</div>
+    </div>
+    <div class="pcap">${esc(m.caption)}<span>Day ${m.day}</span></div>
+  </div>`;
+}
+function openProfile(id) {
+  const n = npcById(id); if (!n) return;
+  const r = rel(id), lv = levelOf(r.aff), c = Social.contentFor(n), L = Social.LEVELS;
+  const mems = state.memories.filter(m => m.npcId === id);
+  const chapters = c.story.slice(0, 3).map((s, k) => {
+    const done = r.ch > k, ready = r.ch === k && lv >= k + 1;
+    return `<div class="chap ${done ? "done" : ready ? "ready" : "locked"}">
+      <span>${done ? "✅" : ready ? "📖" : "🔒"}</span>
+      <b>${done || ready ? esc(s.title) : "???"}</b>
+      <small>${done ? "Done" : ready ? "Ready — talk to them!" : `Unlocks at ${STORY_GATE[k]}`}</small></div>`;
+  }).join("");
+  modal(`<div class="profile" style="--pc:${n.color}">
+    <div class="pf-head">
+      <div class="pf-fig">${Avatar.renderAvatar(n, state.npcLooks[id], itemsMap(), { flat: true, mood: lv >= 2 ? "happy" : "neutral" })}</div>
+      <div class="pf-info">
+        <h2>${n.emoji} ${esc(n.name)}</h2>
+        <div class="muted">${esc(n.role)}</div>
+        <div class="pf-level">${L[lv].emoji} ${L[lv].name} <span class="muted">· ${r.aff}/100</span></div>
+        ${heartBar(id)}
+        <p class="pf-bio">${esc(c.bio || n.bio || "")}</p>
+      </div>
+    </div>
+    <div class="pf-grid">
+      <div><h3>Loves</h3>${r.known.vibes.map(k => vibeChip(k)).join("") || `<span class="muted">Wear different vibes to find out</span>`}</div>
+      <div><h3>Not a fan of</h3>${r.known.dislikes.map(k => vibeChip(k, "dis")).join("") || `<span class="muted">???</span>`}</div>
+      <div><h3>Favourite drink</h3>${r.known.drink ? `${Social.DRINKS[n.drink].emoji} ${Social.DRINKS[n.drink].label}` : `<span class="muted">Treat them to find out</span>`}</div>
+    </div>
+    <h3>Story</h3><div class="chaps">${chapters}
+      <div class="chap ${lv >= 4 ? "done" : "locked"}"><span>👑</span><b>Besties</b><small>${lv >= 4 ? "Forever 💛" : "Reach 90 ❤"}</small></div></div>
+    ${mems.length ? `<h3>Memories together</h3><div class="album mini">${mems.map(m => polaroid(m, true)).join("")}</div>` : ""}
+    <div class="modal-actions"><button class="btn ghost" data-act="editnpc" data-id="${id}">✏️ Edit look</button><button class="btn primary" data-close>Close</button></div>
+  </div>`, { cls: "wide" });
+}
+
+function flushCelebrations() {
+  if (!celebrations.length || document.querySelector(".modal-back, .vn")) return;
+  const { id, level } = celebrations.shift();
+  const n = npcById(id); if (!n) return flushCelebrations();
+  const L = Social.LEVELS[level];
+  const gift = level === 2 ? Town.FURNI[Town.FURNI["g_" + id] ? "g_" + id : "gift"] : null;
+  const unlock = level === 2 ? `🎉 Hangouts unlocked! They gave you a gift for your home: <b>${gift.e} ${esc(gift.name)}</b>` :
+    level === 4 ? "👑 Bestie crown earned. They'd do anything for you." :
+    storyReady(id) ? "📖 A new story chapter is waiting." : "";
+  modal(`<div class="levelup" style="--pc:${n.color}">
+    <div class="lu-burst"></div>
+    <div class="lu-fig">${Avatar.renderAvatar(n, state.npcLooks[id], itemsMap(), { flat: true, mood: "love" })}</div>
+    <div class="lu-kicker">Level up!</div>
+    <h2>You & ${esc(n.name)} are now<br><span>${L.emoji} ${L.name}s</span></h2>
+    ${unlock ? `<p>${unlock}</p>` : ""}<p class="lu-petals">+${level === 4 ? 100 : 40} 🌸</p>
+    <button class="btn primary big" data-close>Yay! 💛</button>
+  </div>`, { cls: "sheet-center", onClose: () => setTimeout(flushCelebrations, 200) });
+  confetti();
 }
 
 /* ---------- CLOSET ---------- */
 function closetView() {
+  const sub = state.closetTab;
+  const dirty = state.items.filter(i => !isClean(i)).length;
+  const tabs = `<div class="subtabs">
+    <button class="${sub === "items" ? "on" : ""}" data-act="closettab" data-sub="items">👚 Clothes <small>${state.items.length}</small></button>
+    <button class="${sub === "looks" ? "on" : ""}" data-act="closettab" data-sub="looks">✨ Looks <small>${state.looks.length}</small></button>
+    <button class="${sub === "laundry" ? "on" : ""}" data-act="closettab" data-sub="laundry">🧺 Laundry ${dirty ? `<small class="hot">${dirty}</small>` : ""}</button>
+  </div>`;
+  return `<section class="closet">${tabs}${sub === "looks" ? looksView() : sub === "laundry" ? laundryView() : itemsView()}</section>`;
+}
+function filteredItems() {
   const f = state.filters;
   let list = state.items.slice();
   if (f.category !== "all") list = list.filter(i => i.category === f.category);
-  if (f.status !== "all") list = list.filter(i => f.status === "clean" ? isAvailable(i) : !isAvailable(i));
+  if (f.status !== "all") list = list.filter(i => f.status === "clean" ? isClean(i) : !isClean(i));
   if (f.search) { const q = f.search.toLowerCase(); list = list.filter(i => i.name.toLowerCase().includes(q)); }
-  list.sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
-
-  const cats = ["all", ...Object.keys(CATEGORIES)];
-  const cards = list.map(itemCard).join("") ||
-    `<p class="empty">No items here yet. Tap <b>+ Add</b> to start her wardrobe.</p>`;
-
-  return `<section class="closet">
-    <div class="toolbar">
-      <input id="search" class="search" placeholder="Search…" value="${esc(f.search)}"/>
-      <button class="btn primary" id="additem">+ Add item</button>
+  return list.sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
+}
+function itemsView() {
+  const f = state.filters;
+  const cards = filteredItems().map(itemCard).join("") || `<p class="empty">Nothing here. Tap <b>+ Add</b> to add a piece.</p>`;
+  return `<div class="toolbar">
+      <input id="search" class="search" placeholder="🔍 Search your closet…" value="${esc(f.search)}"/>
+      <button class="btn primary" data-act="additem">＋ Add</button>
     </div>
     <div class="filters">
-      ${cats.map(c => `<button class="chip ${f.category === c ? "on" : ""}" data-cat="${c}">${c === "all" ? "All" : CATEGORIES[c].label}</button>`).join("")}
+      ${["all", ...Object.keys(CATEGORIES)].map(c => `<button class="chip ${f.category === c ? "on" : ""}" data-act="fcat" data-cat="${c}">${c === "all" ? "All" : CATEGORIES[c].icon + " " + CATEGORIES[c].label}</button>`).join("")}
       <span class="sep"></span>
-      ${["all", "clean", "dirty"].map(s => `<button class="chip ${f.status === s ? "on" : ""}" data-status="${s}">${s === "dirty" ? "in wash" : s}</button>`).join("")}
+      ${["all", "clean", "dirty"].map(s => `<button class="chip ${f.status === s ? "on" : ""}" data-act="fstatus" data-status="${s}">${s === "dirty" ? "🧺 in wash" : s === "clean" ? "✨ clean" : "any"}</button>`).join("")}
     </div>
-    <div class="grid">${cards}</div>
-  </section>`;
+    <div class="grid">${cards}</div>`;
 }
-
 function itemCard(i) {
-  const equipped = Object.values(state.outfit).includes(i.id);
-  const icon = i.photo
-    ? `<img class="thumb" src="${i.photo}" alt=""/>`
-    : `<div class="thumb svgthumb" style="--c:${i.color}">${Avatar.renderItemIcon(i)}</div>`;
-  return `<div class="card ${equipped ? "equipped" : ""} ${!isAvailable(i) ? "dirty" : ""}" data-item="${i.id}">
-    <button class="fav ${i.favorite ? "on" : ""}" data-fav="${i.id}">${i.favorite ? "★" : "☆"}</button>
-    ${icon}
+  const on = Object.values(state.outfit).includes(i.id);
+  const vib = Style.vibeShares(Style.itemVibes(i))[0];
+  return `<div class="card ${on ? "equipped" : ""} ${isClean(i) ? "" : "dirty"}" data-act="edit" data-id="${i.id}">
+    <button class="fav ${i.favorite ? "on" : ""}" data-act="fav" data-id="${i.id}" aria-label="favourite">${i.favorite ? "★" : "☆"}</button>
+    <div class="thumb" style="--c:${i.color}">${i.photo ? `<img src="${i.photo}" alt=""/>` : Avatar.renderItemIcon(i)}</div>
     <div class="cardbody">
       <div class="cardname">${esc(i.name)}</div>
-      <div class="cardmeta">${i.subtype} · <span class="dotc" style="background:${i.color}"></span>${i.season !== "all" ? " · " + i.season : ""}</div>
+      <div class="cardmeta">${vib ? Style.VIBES[vib[0]].emoji + " " : ""}${esc(i.subtype)}${i.season !== "all" ? " · " + SEASON_EMOJI[i.season] : ""}${i.timesWorn ? ` · worn ${i.timesWorn}×` : ""}</div>
     </div>
     <div class="cardfoot">
-      <button class="mini ${equipped ? "on" : ""}" data-equip="${i.id}">${equipped ? "on model" : "wear"}</button>
-      <button class="mini" data-status='${i.id}|${isAvailable(i) ? "dirty" : "clean"}'>${isAvailable(i) ? "🧺" : "✨"}</button>
-      <button class="mini" data-edit="${i.id}">✏️</button>
+      <button class="mini ${on ? "on" : ""}" data-act="equip-card" data-id="${i.id}">${on ? "✓ wearing" : "try on"}</button>
+      <button class="mini" data-act="setstatus" data-id="${i.id}" data-status="${isClean(i) ? "dirty" : "clean"}" title="${isClean(i) ? "Send to laundry" : "Mark clean"}">${isClean(i) ? "🧺" : "✨"}</button>
     </div>
-    ${!isAvailable(i) ? `<span class="badge">in wash</span>` : ""}
+    ${isClean(i) ? "" : `<span class="badge">in wash</span>`}
   </div>`;
 }
-
-/* ---------- OUTFITS ---------- */
-function outfitsView() {
-  if (!state.savedOutfits.length)
-    return `<section class="outfits"><p class="empty">No saved outfits yet.<br/>Build one in the <b>Studio</b> and hit 💾 Save.</p></section>`;
-  const map = itemsByIdMap();
-  const cards = state.savedOutfits.map(of => {
-    const model = state.models.find(m => m.id === of.modelId) || activeModel();
-    const svg = Avatar.renderAvatar(model, of.slots, map, { flat: true });
-    const names = Object.values(of.slots).map(id => map[id]).filter(Boolean).map(i => i.name);
+function looksView() {
+  if (!state.looks.length) return `<p class="empty">No saved looks yet. Build one in <b>Dress up</b> and hit 💾.</p>`;
+  const map = itemsMap();
+  return `<div class="ogrid">${state.looks.map(of => {
+    const sc = Style.outfitScore(of.slots, map).score;
+    const sh = Style.vibeShares(Style.outfitVibes(of.slots, map));
     return `<div class="ocard">
-      <div class="opreview">${svg}</div>
+      <div class="opreview">${Avatar.renderAvatar(state.player, of.slots, map, { flat: true, mood: "happy", blink: false })}</div>
       <div class="obody">
         <div class="cardname">${esc(of.name)}</div>
-        <div class="cardmeta">${names.slice(0, 4).join(", ")}${names.length > 4 ? "…" : ""}</div>
+        <div class="cardmeta">${sh.length ? Style.VIBES[sh[0][0]].emoji + " " + Style.VIBES[sh[0][0]].label : ""} · ${sc} pts</div>
         <div class="cardfoot">
-          <button class="mini on" data-loadoutfit="${of.id}">Try on</button>
-          <button class="mini" data-deloutfit="${of.id}">🗑</button>
+          <button class="mini on" data-act="loadlook" data-id="${of.id}">Try on</button>
+          <button class="mini" data-act="dellook" data-id="${of.id}" aria-label="delete">🗑</button>
         </div>
       </div>
     </div>`;
-  }).join("");
-  return `<section class="outfits"><div class="ogrid">${cards}</div></section>`;
+  }).join("")}</div>`;
 }
-
-/* ---------- LAUNDRY ---------- */
 function laundryView() {
-  const dirty = state.items.filter(i => !isAvailable(i));
-  const body = dirty.length
-    ? `<div class="grid">${dirty.map(itemCard).join("")}</div>`
-    : `<p class="empty">🧺 Laundry basket is empty — everything's clean!</p>`;
-  return `<section class="laundry">
-    <div class="toolbar">
-      <div class="counts big">${dirty.length} item${dirty.length !== 1 ? "s" : ""} waiting</div>
-      ${dirty.length ? `<button class="btn primary" id="washall">✨ Wash everything</button>` : ""}
+  const dirty = state.items.filter(i => !isClean(i));
+  return `<div class="laundry-hero">
+      <div class="washer ${dirty.length ? "full" : ""}"><div class="drum">${dirty.length ? "🫧" : "✨"}</div></div>
+      <div><b>${dirty.length} piece${dirty.length !== 1 ? "s" : ""} waiting</b>
+        <p class="muted">Use <b>Log as worn</b> in Dress up to track what you really wore.</p>
+        ${dirty.length ? `<button class="btn primary" data-act="washall">🫧 Wash everything</button>` : ""}
+      </div>
     </div>
-    ${body}
-  </section>`;
+    ${dirty.length ? `<div class="grid">${dirty.map(itemCard).join("")}</div>` : `<p class="empty">Basket's empty — everything is fresh ✨</p>`}`;
 }
 
-/* ---------- MODELS ---------- */
-function modelsView() {
-  const cards = state.models.map(m => {
-    const svg = Avatar.renderAvatar(m, {}, {}, { flat: true });
-    return `<div class="mcard ${m.id === state.activeModelId ? "on" : ""}" data-model="${m.id}">
-      <div class="mprev">${svg}</div>
-      <div class="mname">${esc(m.name)}</div>
-      <div class="cardfoot">
-        <button class="mini ${m.id === state.activeModelId ? "on" : ""}" data-usemodel="${m.id}">${m.id === state.activeModelId ? "selected" : "use"}</button>
-        <button class="mini" data-editmodel="${m.id}">✏️</button>
-        ${state.models.length > 1 ? `<button class="mini" data-delmodel="${m.id}">🗑</button>` : ""}
-      </div>
-    </div>`;
-  }).join("");
-  return `<section class="models">
-    <div class="toolbar"><div class="counts big">Your models</div><button class="btn primary" id="addmodel">+ New model</button></div>
-    <div class="mgrid">${cards}</div>
-  </section>`;
+function worldView() {
+  return `<section class="world"><button class="btn ghost back" data-tab="home">← Back home</button><div id="world-mount"></div></section>`;
 }
 
 /* ===================================================================
  * MODALS
  * =================================================================== */
-function openItemModal(id) {
+function openItemModal(id, presetCat) {
   const it = id ? itemById(id) : null;
-  const data = it || { category: "top", subtype: "tshirt", color: SWATCHES[0], pattern: "solid", season: "all", name: "" };
+  const cat0 = presetCat || "top";
+  const data = it || { category: cat0, subtype: CATEGORIES[cat0].subtypes[0], color: SWATCHES[1], pattern: "solid", season: "all", name: "" };
   const subOpts = cat => CATEGORIES[cat].subtypes.map(s => `<option value="${s}" ${data.subtype === s ? "selected" : ""}>${s}</option>`).join("");
   modal(`
-    <h2>${it ? "Edit item" : "New item"}</h2>
-    <label>Name<input id="f-name" value="${esc(data.name)}" placeholder="e.g. Blue linen blouse"/></label>
-    <div class="row2">
-      <label>Category<select id="f-cat">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${data.category === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>
-      <label>Type<select id="f-sub">${subOpts(data.category)}</select></label>
+    <h2>${it ? "✏️ Edit piece" : "✨ New piece"}</h2>
+    <div class="item-edit">
+      <div class="preview-mini" id="f-preview"></div>
+      <div class="ie-fields">
+        <label>Name<input id="f-name" value="${esc(data.name)}" placeholder="e.g. Blue linen blouse" maxlength="40"/></label>
+        <div class="row2">
+          <label>Category<select id="f-cat">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${data.category === k ? "selected" : ""}>${v.icon} ${v.label}</option>`).join("")}</select></label>
+          <label>Type<select id="f-sub">${subOpts(data.category)}</select></label>
+        </div>
+      </div>
     </div>
     <label>Colour</label>
     <div class="swatches" id="f-swatches">
       ${SWATCHES.map(c => `<button type="button" class="sw ${data.color === c ? "on" : ""}" style="background:${c}" data-sw="${c}"></button>`).join("")}
-      <input type="color" id="f-color" value="${data.color}" class="sw custom"/>
+      <input type="color" id="f-color" value="${data.color}" class="sw custom" title="Any colour"/>
     </div>
     <div class="row2">
       <label>Pattern<select id="f-pattern">${PATTERNS.map(p => `<option value="${p}" ${data.pattern === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
-      <label>Season<select id="f-season">${SEASONS.map(s => `<option value="${s}" ${data.season === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>Season<select id="f-season">${SEASONS.map(s => `<option value="${s}" ${data.season === s ? "selected" : ""}>${SEASON_EMOJI[s]} ${s}</option>`).join("")}</select></label>
     </div>
     <label>Photo (optional)<input type="file" id="f-photo" accept="image/*"/></label>
-    <div class="preview-mini" id="f-preview"></div>
+    <div id="f-vibes" class="vibe-line"></div>
     <div class="modal-actions">
       ${it ? `<button class="btn danger" id="f-delete">Delete</button>` : "<span></span>"}
-      <div>
-        <button class="btn" data-close>Cancel</button>
-        <button class="btn primary" id="f-save">${it ? "Save" : "Add"}</button>
-      </div>
-    </div>
-  `);
-
-  const $ = s => document.querySelector(s);
+      <div><button class="btn ghost" data-close>Cancel</button>
+        <button class="btn primary" id="f-save">${it ? "Save" : "Add to closet"}</button></div>
+    </div>`);
+  const $ = s => document.querySelector(".modal " + s);
   let chosen = data.color, photo = data.photo || null;
-  const refreshSub = () => { $("#f-sub").innerHTML = subOpts($("#f-cat").value); };
-  const previewItem = () => ({
-    id: it ? it.id : "preview", name: $("#f-name").value, category: $("#f-cat").value,
-    subtype: $("#f-sub").value, color: chosen, pattern: $("#f-pattern").value,
-  });
-  const drawPreview = () => {
-    const pv = previewItem();
-    $("#f-preview").innerHTML = photo
-      ? `<img src="${photo}" style="height:120px;border-radius:10px"/>`
-      : `<div class="svgthumb" style="--c:${chosen};height:140px">${Avatar.renderItemIcon(pv)}</div>`;
+  const pv = () => ({ id: it ? it.id : "preview", name: $("#f-name").value, category: $("#f-cat").value,
+    subtype: $("#f-sub").value, color: chosen, pattern: $("#f-pattern").value });
+  const draw = () => {
+    const p = pv();
+    $("#f-preview").innerHTML = photo ? `<img src="${photo}" alt=""/>` : `<div class="thumb" style="--c:${chosen}">${Avatar.renderItemIcon(p)}</div>`;
+    $("#f-vibes").innerHTML = Style.vibeShares(Style.itemVibes(p)).slice(0, 3).map(([k]) => vibeChip(k)).join("");
   };
-  $("#f-cat").addEventListener("change", () => { refreshSub(); drawPreview(); });
-  $("#f-sub").addEventListener("change", drawPreview);
-  $("#f-pattern").addEventListener("change", drawPreview);
+  $("#f-cat").addEventListener("change", () => { $("#f-sub").innerHTML = subOpts($("#f-cat").value); draw(); });
+  ["#f-sub", "#f-pattern"].forEach(s => $(s).addEventListener("change", draw));
+  $("#f-name").addEventListener("input", draw);
   $("#f-swatches").addEventListener("click", e => {
     const b = e.target.closest("[data-sw]"); if (!b) return;
-    chosen = b.dataset.sw; $("#f-color").value = chosen;
-    document.querySelectorAll(".sw").forEach(s => s.classList.remove("on"));
-    b.classList.add("on"); drawPreview();
+    chosen = b.dataset.sw; $("#f-color").value = chosen; markOne("[data-sw]", b); draw();
   });
-  $("#f-color").addEventListener("input", e => {
-    chosen = e.target.value; document.querySelectorAll(".sw").forEach(s => s.classList.remove("on")); drawPreview();
-  });
+  $("#f-color").addEventListener("input", e => { chosen = e.target.value; document.querySelectorAll("[data-sw]").forEach(s => s.classList.remove("on")); draw(); });
   $("#f-photo").addEventListener("change", e => {
     const file = e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { photo = reader.result; drawPreview(); };
-    reader.readAsDataURL(file);
+    shrinkImage(file, 420).then(url => { photo = url; draw(); });
   });
-  if (it) $("#f-delete").addEventListener("click", () => { closeModal(); deleteItem(it.id); });
+  if (it) $("#f-delete").addEventListener("click", () => {
+    confirmBox(`Delete “${esc(it.name)}”?`, "It'll be removed from your looks too.", "Delete", () => deleteItem(it.id));
+  });
   $("#f-save").addEventListener("click", () => {
     const name = $("#f-name").value.trim();
-    if (!name) { $("#f-name").focus(); return; }
-    addOrUpdateItem({
-      name, category: $("#f-cat").value, subtype: $("#f-sub").value,
-      color: chosen, pattern: $("#f-pattern").value, season: $("#f-season").value, photo,
-    }, it ? it.id : null);
+    if (!name) { $("#f-name").focus(); $("#f-name").classList.add("shake"); return; }
+    addOrUpdateItem({ name, category: $("#f-cat").value, subtype: $("#f-sub").value, color: chosen,
+      pattern: $("#f-pattern").value, season: $("#f-season").value, photo }, it ? it.id : null);
     closeModal();
+    if (!it) toast("Added to your closet ✨");
   });
-  drawPreview();
+  draw();
+}
+function shrinkImage(file, max) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas"); cv.width = img.width * k; cv.height = img.height * k;
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL("image/jpeg", .82));
+      };
+      img.onerror = () => res(r.result);
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
 }
 
-function openModelModal(id) {
-  const m = id ? state.models.find(x => x.id === id) : null;
-  const base = m || { name: "", skin: SKINS[1], bodyType: "fem", hairStyle: "long", hairColor: HAIRS[1],
-    eyes: EYES[1], facialHair: "none", makeup: { lip: LIP_COLORS[1], shadow: "#b06ad4", lashes: true, sparkle: false, brow: false } };
+/* character editor — for you (id "me") or a regular */
+function openCharModal(id, hooks = {}) {
+  const isMe = id === "me";
+  const isNew = id === "new";
+  const target = isMe ? state.player : isNew ? null : npcById(id);
+  const base = target || customNpc({ skin: pick(SKINS), bodyType: rng() < .7 ? "fem" : "masc", hairStyle: pick(HAIR_STYLES.slice(0, 12)),
+    hairColor: pick(HAIRS), eyes: pick(EYES), facialHair: "none", makeup: { lip: pick(LIP_COLORS), lashes: true } }, "");
   const draft = JSON.parse(JSON.stringify(base));
   draft.makeup = draft.makeup || {};
   const mk = draft.makeup;
-  const swBtn = (val, sel, attr) =>
-    `<button type="button" class="sw ${sel ? "on" : ""}" style="background:${val === "none" ? "#fff" : val}" data-${attr}="${val}">${val === "none" ? '<span class="noh">∅</span>' : ""}</button>`;
+  let tasteDirty = false;
+  const sw = (val, sel, attr) => `<button type="button" class="sw ${sel ? "on" : ""}" style="background:${val === "none" ? "#fff" : val}" data-${attr}="${val}">${val === "none" ? '<span class="noh">∅</span>' : ""}</button>`;
+  const likesOn = k => (draft.likes || {})[k] > .3;
+  const tonesOn = k => (draft.tones || {})[k] >= 4;
   modal(`
-    <h2>${m ? "Edit model" : "New model"}</h2>
-    <label>Name<input id="m-name" value="${esc(base.name)}" placeholder="e.g. Sofia"/></label>
-    <label>Body</label>
-    <div class="chips">${BODY_TYPES.map(b => `<button type="button" class="chip ${draft.bodyType === b ? "on" : ""}" data-bt="${b}">${b === "fem" ? "femme" : "masc"}</button>`).join("")}</div>
-    <label>Skin tone</label>
-    <div class="swatches">${SKINS.map(c => swBtn(c, draft.skin === c, "skin")).join("")}</div>
+    <h2>${isMe ? "💄 Your look" : isNew ? "☕ New regular" : `✏️ ${esc(base.name)}`}</h2>
+    <div class="char-edit">
+      <div class="ce-preview" id="m-preview"></div>
+      <div class="ce-fields">
+        <label>Name<input id="m-name" value="${esc(base.name)}" placeholder="Name" maxlength="20"/></label>
+        ${!isMe ? `<label>What they do<input id="m-role" value="${esc(base.role || "")}" placeholder="e.g. Florist" maxlength="24"/></label>` : ""}
+        <label>Body</label>
+        <div class="chips">${BODY_TYPES.map(b => `<button type="button" class="chip ${draft.bodyType === b ? "on" : ""}" data-bt="${b}">${b === "fem" ? "femme" : "masc"}</button>`).join("")}</div>
+        <label>Skin</label>
+        <div class="swatches">${SKINS.map(c => sw(c, draft.skin === c, "skin")).join("")}</div>
+      </div>
+    </div>
     <label>Hair style</label>
     <div class="chips scrollchips">${HAIR_STYLES.map(s => `<button type="button" class="chip ${draft.hairStyle === s ? "on" : ""}" data-hs="${s}">${s}</button>`).join("")}</div>
     <label>Hair colour</label>
-    <div class="swatches">${HAIRS.map(c => swBtn(c, draft.hairColor === c, "hair")).join("")}</div>
-    <label>Eyes</label>
-    <div class="swatches">${EYES.map(c => swBtn(c, draft.eyes === c, "eyes")).join("")}</div>
-    <label>Facial hair</label>
-    <div class="chips">${FACIAL_HAIR.map(f => `<button type="button" class="chip ${(draft.facialHair || "none") === f ? "on" : ""}" data-fh="${f}">${f}</button>`).join("")}</div>
+    <div class="swatches">${HAIRS.map(c => sw(c, draft.hairColor === c, "hair")).join("")}</div>
+    <div class="row2">
+      <div><label>Eyes</label><div class="swatches">${EYES.map(c => sw(c, draft.eyes === c, "eyes")).join("")}</div></div>
+      <div><label>Facial hair</label><div class="chips">${FACIAL_HAIR.map(f => `<button type="button" class="chip ${(draft.facialHair || "none") === f ? "on" : ""}" data-fh="${f}">${f}</button>`).join("")}</div></div>
+    </div>
     <div class="makeup-box">
       <div class="makeup-title">💄 Makeup</div>
       <label>Lipstick</label>
-      <div class="swatches">${LIP_COLORS.map(c => swBtn(c, mk.lip === c, "lip")).join("")}</div>
+      <div class="swatches">${LIP_COLORS.map(c => sw(c, mk.lip === c, "lip")).join("")}</div>
       <label>Eyeshadow</label>
-      <div class="swatches">${SHADOW_COLORS.map(c => swBtn(c, (mk.shadow || "none") === c, "shadow")).join("")}</div>
+      <div class="swatches">${SHADOW_COLORS.map(c => sw(c, (mk.shadow || "none") === c, "shadow")).join("")}</div>
       <div class="chips">
         <button type="button" class="chip ${mk.lashes !== false ? "on" : ""}" data-mk="lashes">lashes</button>
         <button type="button" class="chip ${mk.sparkle ? "on" : ""}" data-mk="sparkle">sparkle ✨</button>
@@ -700,139 +1246,724 @@ function openModelModal(id) {
         <button type="button" class="chip ${mk.blush ? "on" : ""}" data-mk="blush">extra blush</button>
       </div>
     </div>
-    <div class="preview-mini" id="m-preview"></div>
+    ${!isMe ? `<div class="taste-box">
+      <div class="makeup-title">💭 Personality</div>
+      <label>Style they love</label>
+      <div class="chips">${Style.VIBE_KEYS.map(k => `<button type="button" class="chip ${likesOn(k) ? "on" : ""}" data-like="${k}">${Style.VIBES[k].emoji} ${Style.VIBES[k].label}</button>`).join("")}</div>
+      <label>Favourite drink</label>
+      <div class="chips">${Object.entries(Social.DRINKS).map(([k, d]) => `<button type="button" class="chip ${draft.drink === k ? "on" : ""}" data-drk="${k}">${d.emoji} ${d.label}</button>`).join("")}</div>
+      <label>Talks they enjoy</label>
+      <div class="chips">${Object.entries(Social.TONES).map(([k, t]) => `<button type="button" class="chip ${tonesOn(k) ? "on" : ""}" data-tone="${k}">${t.emoji} ${t.label}</button>`).join("")}</div>
+    </div>` : ""}
     <div class="modal-actions">
-      ${m && state.models.length > 1 ? `<button class="btn danger" id="m-delete">Delete</button>` : "<span></span>"}
-      <div>
-        <button class="btn" data-close>Cancel</button>
-        <button class="btn primary" id="m-save">${m ? "Save" : "Create"}</button>
-      </div>
-    </div>
-  `);
-  const $ = s => document.querySelector(s);
-  const draw = () => { $("#m-preview").innerHTML = Avatar.renderAvatar(draft, {}, {}, { flat: true }); };
-  const pick = (sel, set) => document.querySelectorAll(sel).forEach(b =>
+      ${!isMe && !isNew ? `<button class="btn danger" id="m-delete">Remove</button>` : "<span></span>"}
+      <div><button class="btn ghost" data-close>Cancel</button>
+        <button class="btn primary" id="m-save">${isNew ? "Add to café" : "Save"}</button></div>
+    </div>`, { cls: "wide" });
+  const $ = s => document.querySelector(".modal " + s);
+  const look = isMe ? state.outfit : (state.npcLooks[id] || {});
+  const draw = () => { $("#m-preview").innerHTML = Avatar.renderAvatar(draft, look, itemsMap(), { flat: true, mood: "happy" }); };
+  const bind = (sel, set) => document.querySelectorAll(".modal " + sel).forEach(b =>
     b.addEventListener("click", () => { set(b); markOne(sel, b); draw(); }));
-  pick("[data-bt]", b => draft.bodyType = b.dataset.bt);
-  pick("[data-skin]", b => draft.skin = b.dataset.skin);
-  pick("[data-hs]", b => draft.hairStyle = b.dataset.hs);
-  pick("[data-hair]", b => draft.hairColor = b.dataset.hair);
-  pick("[data-eyes]", b => draft.eyes = b.dataset.eyes);
-  pick("[data-fh]", b => draft.facialHair = b.dataset.fh);
-  pick("[data-lip]", b => mk.lip = b.dataset.lip);
-  pick("[data-shadow]", b => mk.shadow = b.dataset.shadow === "none" ? null : b.dataset.shadow);
-  document.querySelectorAll("[data-mk]").forEach(b => b.addEventListener("click", () => {
+  bind("[data-bt]", b => draft.bodyType = b.dataset.bt);
+  bind("[data-skin]", b => draft.skin = b.dataset.skin);
+  bind("[data-hs]", b => draft.hairStyle = b.dataset.hs);
+  bind("[data-hair]", b => draft.hairColor = b.dataset.hair);
+  bind("[data-eyes]", b => draft.eyes = b.dataset.eyes);
+  bind("[data-fh]", b => draft.facialHair = b.dataset.fh);
+  bind("[data-lip]", b => mk.lip = b.dataset.lip);
+  bind("[data-shadow]", b => mk.shadow = b.dataset.shadow === "none" ? null : b.dataset.shadow);
+  bind("[data-drk]", b => draft.drink = b.dataset.drk);
+  document.querySelectorAll(".modal [data-mk]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.mk;
     if (k === "lashes") mk.lashes = mk.lashes === false;
     else if (k === "blush") mk.blush = mk.blush ? null : "#ef9a9a";
     else mk[k] = !mk[k];
     b.classList.toggle("on"); draw();
   }));
-  if (m && state.models.length > 1) $("#m-delete").addEventListener("click", () => {
-    closeModal();
-    state.models = state.models.filter(x => x.id !== m.id);
-    if (state.activeModelId === m.id) state.activeModelId = state.models[0].id;
-    save(); render();
-  });
+  document.querySelectorAll(".modal [data-like]").forEach(b => b.addEventListener("click", () => { b.classList.toggle("on"); tasteDirty = true; }));
+  document.querySelectorAll(".modal [data-tone]").forEach(b => b.addEventListener("click", () => { b.classList.toggle("on"); tasteDirty = true; }));
+  if ($("#m-delete")) $("#m-delete").addEventListener("click", () => confirmBox(`Remove ${esc(base.name)}?`,
+    "They'll leave the café, along with your friendship and memories together.", "Remove", () => {
+      state.npcs = state.npcs.filter(x => x.id !== id); delete state.rel[id];
+      state.present = state.present.filter(x => x !== id); state.memories = state.memories.filter(m => m.npcId !== id);
+      save(); render();
+    }));
   $("#m-save").addEventListener("click", () => {
-    const name = $("#m-name").value.trim() || "Model";
-    if (m) { Object.assign(m, draft, { name }); }
-    else { const nm = { id: uid("m"), ...draft, name }; state.models.push(nm); state.activeModelId = nm.id; }
-    save(); closeModal(); render();
+    const name = $("#m-name").value.trim() || (isMe ? "Jade" : "New friend");
+    if (!isMe) {
+      draft.role = ($("#m-role").value || "").trim() || "Regular";
+      if (tasteDirty || isNew) {
+        const likes = {}; document.querySelectorAll(".modal [data-like].on").forEach(b => { likes[b.dataset.like] = 1; });
+        Object.entries(base.likes || {}).forEach(([k, v]) => { if (v < 0 && !likes[k]) likes[k] = v; });
+        draft.likes = likes;
+        const tones = { sweet: 1, funny: 1, deep: 1, bold: 1, chill: 1 };
+        document.querySelectorAll(".modal [data-tone].on").forEach(b => { tones[b.dataset.tone] = 6; });
+        draft.tones = tones;
+      }
+    }
+    if (isMe) Object.assign(state.player, draft, { name });
+    else if (isNew) {
+      const n = { ...draft, name, id: uid("npc"), custom: true };
+      state.npcs.push(n); state.rel[n.id] = freshRel(); state.present.push(n.id);
+      const best = state.looks[Math.floor(rng() * state.looks.length)]; state.npcLooks[n.id] = best ? { ...best.slots } : {};
+      toast(`${name} just walked into the café ☕`);
+    } else Object.assign(target, draft, { name });
+    save();
+    if (hooks.onSave) { closeModal(true); hooks.onSave(); } else { closeModal(); render(); }
   });
+  if (hooks.onSave) _onClose = () => hooks.onSave();
   draw();
 }
-function markOne(sel, btn) { document.querySelectorAll(sel).forEach(x => x.classList.remove("on")); btn.classList.add("on"); }
+function markOne(sel, btn) { document.querySelectorAll(".modal " + sel).forEach(x => x.classList.remove("on")); btn.classList.add("on"); }
+
+function showIntro() {
+  modal(`<div class="intro">
+    <div class="intro-figs">${state.npcs.slice(0, 5).map((n, k) => `<div style="--k:${k}">${bust(n, state.npcLooks[n.id], "happy")}</div>`).join("")}</div>
+    <h2>Life in Petalbrook 🌸</h2>
+    <ol>
+      <li><b>🪞 Dress up</b> — try on clothes and watch your style score. Match the day's vibe!</li>
+      <li><b>🗺️ Head into town</b> — everyone sees your outfit. Good looks earn 🌸 petals.</li>
+      <li><b>💬 Talk, treat, compliment</b> — grow from Stranger to <b>Bestie 👑</b> and unlock their stories.</li>
+      <li><b>🏠 Decorate & upgrade</b> your home with petals. Friends give you gifts too.</li>
+      <li><b>🛏️ Sleep</b> to start a new day: new vibe, new tasks, new faces around town.</li>
+    </ol>
+    <button class="btn primary big" data-close>Let's go ✨</button>
+  </div>`, { cls: "sheet-center" });
+}
+function confirmBox(title, text, okLabel, onOk) {
+  modal(`<h2>${title}</h2><p class="muted">${text}</p>
+    <div class="modal-actions"><span></span><div><button class="btn ghost" data-close>Cancel</button>
+    <button class="btn danger" id="cb-ok">${okLabel}</button></div></div>`, { cls: "sheet-center" });
+  document.getElementById("cb-ok").onclick = () => { closeModal(); onOk(); };
+}
 
 /* ---------- modal plumbing ---------- */
-function modal(inner) {
+let _onClose = null;
+function modal(inner, opts = {}) {
+  closeModal(true);
   const wrap = document.createElement("div");
-  wrap.className = "modal-back";
-  wrap.innerHTML = `<div class="modal" role="dialog">${inner}</div>`;
-  wrap.addEventListener("click", e => { if (e.target === wrap || e.target.hasAttribute("data-close")) closeModal(); });
+  wrap.className = "modal-back " + (opts.cls || "");
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${inner}</div>`;
+  wrap.addEventListener("click", e => {
+    if ((e.target === wrap && !wrap.classList.contains("nodismiss")) || e.target.closest("[data-close]")) return closeModal();
+    const a = e.target.closest("[data-act]");
+    if (a) act(a, e);
+  });
   document.body.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add("in"));
+  _onClose = opts.onClose || null;
 }
-function closeModal() { const m = document.querySelector(".modal-back"); if (m) m.remove(); }
+function closeModal(silent) {
+  document.querySelectorAll(".modal-back").forEach(m => m.remove());
+  const cb = _onClose; _onClose = null;
+  if (!silent && cb) cb();
+  if (!silent) setTimeout(flushCelebrations, 120);
+}
 
-/* ---------- toast ---------- */
+/* ---------- effects ---------- */
 let toastT = null;
 function toast(msg) {
   let t = document.querySelector(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400);
+  t.textContent = msg; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function floatText(el, text, kind) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const f = document.createElement("div");
+  f.className = "floaty " + (kind || "");
+  f.textContent = text;
+  f.style.left = (r.left + r.width / 2) + "px"; f.style.top = (r.top + r.height * .25) + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1500);
+}
+function hearts(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 9; i++) {
+    const h = document.createElement("div");
+    h.className = "heart-fx"; h.textContent = pick(["💖", "💗", "💕", "✨"]);
+    h.style.left = (r.left + r.width * (.25 + rng() * .5)) + "px"; h.style.top = (r.top + r.height * (.2 + rng() * .3)) + "px";
+    h.style.setProperty("--dx", (rng() * 80 - 40) + "px"); h.style.animationDelay = (i * 70) + "ms";
+    document.body.appendChild(h); setTimeout(() => h.remove(), 1800);
+  }
+}
+function sparkleBurst(el) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement("div");
+    s.className = "spark"; s.textContent = pick(["✦", "✧", "⋆", "✨"]);
+    const a = (i / 10) * Math.PI * 2;
+    s.style.left = (r.left + r.width / 2) + "px"; s.style.top = (r.top + r.height * .42) + "px";
+    s.style.setProperty("--x", Math.cos(a) * (70 + rng() * 50) + "px"); s.style.setProperty("--y", Math.sin(a) * (90 + rng() * 60) + "px");
+    document.body.appendChild(s); setTimeout(() => s.remove(), 900);
+  }
+}
+function confetti() {
+  const cols = ["#ff5fa2", "#9b7bff", "#ffd66b", "#4fd1b5", "#ffb38a", "#6ec6ff"];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = (rng() * 100) + "vw"; c.style.background = pick(cols);
+    c.style.setProperty("--dx", (rng() * 160 - 80) + "px"); c.style.setProperty("--r", (rng() * 720 - 360) + "deg");
+    c.style.animationDelay = (rng() * 400) + "ms"; c.style.width = (6 + rng() * 6) + "px";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3200);
+  }
 }
 
 /* ===================================================================
- * EVENT WIRING (delegation, re-run each render)
+ * TOWN — the Petalbrook map
  * =================================================================== */
+function mapSVG() {
+  // viewBox 100 × 125 matches the 4:5 map, so y% of the map = y * 1.25 here
+  const Y = y => (y * 1.25).toFixed(1);
+  const P = Town.PLACES;
+  const door = k => [P[k].x, Y(P[k].y + (P[k].kind === "spot" ? 0 : 7))];
+  const pz = [50, Y(47)];
+  const paths = ["hall", "boutique", "cafe", "home", "nest", "park", "station"].map(k => {
+    const [x, y] = door(k);
+    const mx = (pz[0] + x) / 2, my = (+pz[1] + +y) / 2;
+    return `M${pz[0]},${pz[1]} Q${mx + (x < 50 ? 6 : -6)},${my} ${x},${y}`;
+  }).join(" ");
+  const tree = (x, y, s = 1) => `<g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="0" cy="6.5" rx="5" ry="1.6" fill="#3f8a4a" opacity=".25"/>
+      <rect x="-1" y="1" width="2" height="5" rx="1" fill="#a0704a"/>
+      <circle cx="0" cy="-1" r="5" fill="#5fb565"/><circle cx="-2" cy="-3" r="3.2" fill="#7fd07a"/><circle cx="1.5" cy="-3.8" r="1.6" fill="#a8e6a0"/></g>`;
+  const flower = (x, y, c) => `<g transform="translate(${x},${y})"><circle r=".9" cx="-1" fill="${c}"/><circle r=".9" cx="1" fill="${c}"/><circle r=".9" cy="-1" fill="${c}"/><circle r=".9" cy="1" fill="${c}"/><circle r=".7" fill="#ffe27a"/></g>`;
+  const trees = [[4, 8], [10, 4], [30, 6], [70, 5], [92, 6], [97, 16], [3, 30], [4, 50], [33, 58], [3, 72], [6, 98], [10, 106], [40, 110],
+    [94, 104], [97, 80], [66, 98], [92, 92], [30, 88], [64, 64], [36, 40], [93, 52]].map(([x, y], i) => tree(x, y, .8 + (i % 3) * .15)).join("");
+  const flowers = [[26, 50, "#ff8fbf"], [28, 52, "#fff"], [72, 50, "#ffd34f"], [74, 52, "#ff8fbf"], [12, 92, "#c9b4ff"], [44, 96, "#ff8fbf"],
+    [60, 70, "#fff"], [88, 112, "#ffd34f"], [8, 62, "#ff8fbf"], [58, 32, "#c9b4ff"], [42, 30, "#ffd34f"], [85, 84, "#fff"]].map(f => flower(...f)).join("");
+  return `<svg class="map-svg" viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3ef9f"/><stop offset="1" stop-color="#9fdb86"/></linearGradient>
+      <pattern id="tufts" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M2,6 l1,-2 1,2 M6,3 l1,-2 1,2" stroke="#86c96c" stroke-width=".5" fill="none"/></pattern>
+      <radialGradient id="pondG"><stop offset="0" stop-color="#bff0ff"/><stop offset="1" stop-color="#7fd0f2"/></radialGradient>
+    </defs>
+    <rect width="100" height="125" fill="url(#grass)"/><rect width="100" height="125" fill="url(#tufts)"/>
+    <path d="M104,52 C92,58 96,70 88,78 C84,84 86,88 82,90" fill="none" stroke="#7fd0f2" stroke-width="7" stroke-linecap="round"/>
+    <path d="M104,52 C92,58 96,70 88,78 C84,84 86,88 82,90" fill="none" stroke="#bff0ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/>
+    <path d="${paths}" fill="none" stroke="#e8d3a6" stroke-width="6" stroke-linecap="round"/>
+    <path d="${paths}" fill="none" stroke="#f7e8c8" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="${pz[0]}" cy="${pz[1]}" r="12" fill="#f1e2c6" stroke="#e3cfa5" stroke-width="1"/>
+    <circle cx="${pz[0]}" cy="${pz[1]}" r="8" fill="none" stroke="#e8d6b2" stroke-width=".8" stroke-dasharray="2 1.5"/>
+    <circle cx="${pz[0]}" cy="${pz[1]}" r="4.6" fill="#cfeefd" stroke="#9fc7da" stroke-width="1"/>
+    <circle cx="${pz[0]}" cy="${pz[1]}" r="1.6" fill="#fff"/>
+    <g class="spray"><circle cx="${pz[0] - 1.6}" cy="${+pz[1] - 2}" r=".6" fill="#fff"/><circle cx="${pz[0] + 1.8}" cy="${+pz[1] - 1.4}" r=".5" fill="#fff"/></g>
+    <ellipse cx="82" cy="92" rx="10" ry="6.4" fill="url(#pondG)" stroke="#7fc3df" stroke-width=".8"/>
+    <ellipse cx="79" cy="91" rx="2" ry=".9" fill="#7ed6a0"/><circle cx="85" cy="93" r=".9" fill="#ff8fbf"/>
+    <rect x="62" y="85" width="8" height="1.6" rx=".6" fill="#c98a5a"/><rect x="62.5" y="86.6" width=".8" height="2" fill="#a0704a"/><rect x="68.7" y="86.6" width=".8" height="2" fill="#a0704a"/>
+    <rect x="0" y="119" width="100" height="6" fill="#d8c7b0"/>
+    <g stroke="#a58c70" stroke-width=".6">${Array.from({ length: 26 }, (_, i) => `<line x1="${i * 4}" y1="120.4" x2="${i * 4}" y2="124"/>`).join("")}</g>
+    <line x1="0" y1="121" x2="100" y2="121" stroke="#8a7a6a" stroke-width=".5"/><line x1="0" y1="123.4" x2="100" y2="123.4" stroke="#8a7a6a" stroke-width=".5"/>
+    <rect x="46" y="113.5" width="16" height="5" rx="1" fill="#f3e2c6" stroke="#d9c39c" stroke-width=".5"/>
+    <g transform="translate(14,116)"><rect x="0" y="0" width="20" height="5.5" rx="2" fill="#ff8fbf" stroke="#c4527f" stroke-width=".5"/>
+      <rect x="2" y="1.2" width="3" height="2" rx=".5" fill="#dff6ff"/><rect x="7" y="1.2" width="3" height="2" rx=".5" fill="#dff6ff"/><rect x="12" y="1.2" width="3" height="2" rx=".5" fill="#dff6ff"/>
+      <circle cx="4" cy="6" r="1" fill="#5a3a4e"/><circle cx="16" cy="6" r="1" fill="#5a3a4e"/></g>
+    ${flowers}${trees}
+  </svg>`;
+}
+
+function buildingSVG(p, k) {
+  const sh = Avatar.shade;
+  const O = "#6b4a5a";
+  const sign = `<circle cx="50" cy="30" r="9" fill="#fff" stroke="${O}" stroke-width="2"/><text x="50" y="34.5" font-size="12" text-anchor="middle">${p.emoji}</text>`;
+  const roof = k === "hall"
+    ? `<path d="M8,44 Q50,0 92,44 Z" fill="${p.roof}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
+    : k === "cafe" ? `<path d="M6,44 L16,18 L84,18 L94,44 Z" fill="${p.roof}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M8,44 L92,44 L92,52 L8,52 Z" fill="#fff"/><g fill="#ff8fbf">${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${8 + i * 14},44 h7 v8 q-3.5,4 -7,0 Z"/>`).join("")}</g>`
+    : `<path d="M4,46 L50,10 L96,46 Z" fill="${p.roof}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const cols = k === "hall" ? `<g fill="#fff" stroke="${O}" stroke-width="1.5"><rect x="18" y="48" width="6" height="34"/><rect x="76" y="48" width="6" height="34"/></g>` : "";
+  return `<svg viewBox="0 0 100 92" aria-hidden="true">
+    <ellipse cx="50" cy="88" rx="44" ry="5" fill="#2b5a2b" opacity=".18"/>
+    <rect x="10" y="40" width="80" height="46" rx="4" fill="${p.color}" stroke="${O}" stroke-width="2.5"/>
+    <rect x="10" y="40" width="80" height="46" rx="4" fill="url(#gShadeFull)" opacity=".6"/>
+    ${roof}${cols}
+    <rect x="41" y="58" width="18" height="28" rx="9" fill="${sh(p.roof, -0.15)}" stroke="${O}" stroke-width="2"/>
+    <circle cx="55" cy="73" r="1.4" fill="#ffe27a"/>
+    <rect x="18" y="56" width="16" height="14" rx="3" fill="#dff6ff" stroke="${O}" stroke-width="2"/>
+    <rect x="66" y="56" width="16" height="14" rx="3" fill="#dff6ff" stroke="${O}" stroke-width="2"/>
+    <path d="M18,63 h16 M26,56 v14 M66,63 h16 M74,56 v14" stroke="${O}" stroke-width="1.2"/>
+    <rect x="16" y="70" width="20" height="5" rx="2" fill="#ff8fbf" stroke="${O}" stroke-width="1.4"/>
+    <rect x="64" y="70" width="20" height="5" rx="2" fill="#ff8fbf" stroke="${O}" stroke-width="1.4"/>
+    ${sign}
+  </svg>`;
+}
+function homeSVG(level) {
+  const O = "#6b4a5a";
+  if (level === 0) return `<svg viewBox="0 0 100 92" aria-hidden="true">
+    <ellipse cx="50" cy="88" rx="40" ry="5" fill="#2b5a2b" opacity=".18"/>
+    <path d="M10,86 L50,20 L90,86 Z" fill="#ffd3e6" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M30,86 L50,20 L44,86 Z M56,86 L50,20 L70,86 Z" fill="#ff8fbf" opacity=".8"/>
+    <path d="M40,86 L50,52 L60,86 Z" fill="#6b4a5a"/><path d="M50,20 L50,12 L60,15 L50,18" fill="#ffd34f" stroke="${O}" stroke-width="1.5"/>
+    <circle cx="80" cy="84" r="4" fill="#ff8fbf"/><circle cx="20" cy="84" r="4" fill="#ffd34f"/></svg>`;
+  const c = [null, { wall: "#c98a5a", roof: "#8a5a3a" }, { wall: "#fff6ea", roof: "#ff7eb6" }, { wall: "#e8e0ff", roof: "#7b6cff" }][level];
+  const tower = level === 3 ? `<rect x="70" y="18" width="20" height="40" fill="${c.wall}" stroke="${O}" stroke-width="2.5"/>
+    <path d="M66,20 L80,2 L94,20 Z" fill="${c.roof}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="80" cy="32" r="4" fill="#ffe27a" stroke="${O}" stroke-width="1.5"/>` : "";
+  const logs = level === 1 ? `<g stroke="#8a5a3a" stroke-width="1.4">${[48, 56, 64, 72, 80].map(y => `<line x1="12" y1="${y}" x2="88" y2="${y}"/>`).join("")}</g>` : "";
+  const chimney = level >= 2 ? `<rect x="68" y="16" width="9" height="18" fill="#d98a6a" stroke="${O}" stroke-width="2"/>` : "";
+  const flowers = level >= 2 ? `<g>${[16, 24, 76, 84].map(x => `<circle cx="${x}" cy="84" r="3.5" fill="${x < 50 ? "#ff8fbf" : "#ffd34f"}"/>`).join("")}</g>` : "";
+  return `<svg viewBox="0 0 100 92" aria-hidden="true">
+    <ellipse cx="50" cy="88" rx="44" ry="5" fill="#2b5a2b" opacity=".18"/>
+    ${chimney}${tower}
+    <rect x="10" y="${level === 3 ? 36 : 40}" width="80" height="${level === 3 ? 50 : 46}" rx="4" fill="${c.wall}" stroke="${O}" stroke-width="2.5"/>${logs}
+    <path d="M2,${level === 3 ? 42 : 46} L50,${level === 3 ? 6 : 12} L98,${level === 3 ? 42 : 46} Z" fill="${c.roof}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="41" y="58" width="18" height="28" rx="9" fill="#ff8fbf" stroke="${O}" stroke-width="2"/>
+    <path d="M47,66 c-2,-2 -2,-5 1,-5 c1.4,0 2,1 2,1 c0,0 .6,-1 2,-1 c3,0 3,3 1,5 l-3,3 Z" fill="#fff"/>
+    <rect x="18" y="56" width="16" height="14" rx="3" fill="#fff3b8" stroke="${O}" stroke-width="2"/>
+    <rect x="66" y="56" width="16" height="14" rx="3" fill="#fff3b8" stroke="${O}" stroke-width="2"/>
+    ${flowers}
+  </svg>`;
+}
+const placePos = k => { const p = Town.PLACES[k]; return { x: p.x, y: p.y + (p.kind === "spot" ? 3 : 7) }; };
+
+function townView() {
+  const P = Town.PLACES, map = itemsMap();
+  const inCafe = state.present.filter(id => state.spots[id] === "cafe").length;
+  const lvl = state.house.level;
+  const places = Object.entries(P).map(([k, p]) => {
+    if (p.kind === "spot") return `<button class="tspot" data-act="go" data-place="${k}" style="left:${p.x}%;top:${p.y}%"><span class="tlabel">${p.emoji} ${p.label}</span></button>`;
+    const art = p.kind === "home" ? homeSVG(lvl) : buildingSVG(p, k);
+    const label = p.kind === "home" ? `${Town.HOUSE[lvl].emoji} ${esc(state.player.name)}'s ${Town.HOUSE[lvl].name.toLowerCase()}` : `${p.label}`;
+    return `<button class="tplace tp-${k}" data-act="go" data-place="${k}" style="left:${p.x}%;top:${p.y}%">
+      ${art}<span class="tlabel">${label}</span>
+      ${k === "cafe" && inCafe ? `<span class="tbadge">${inCafe} inside</span>` : ""}
+      ${k === "hall" && canUpgrade() ? `<span class="tbadge hot">⬆︎ upgrade!</span>` : ""}
+    </button>`;
+  }).join("");
+  const outside = ["plaza", "park"].flatMap(sp => state.present.filter(id => state.spots[id] === sp).map((id, i) => {
+    const n = npcById(id); if (!n) return "";
+    const [x, y] = Town.SPOTS[sp][i];
+    const imp = state.impressions[id], t = rel(id).t;
+    return `<button class="tnpc" data-act="npc" data-id="${id}" style="left:${x}%;top:${y}%;--pc:${n.color}">
+      ${storyReady(id) && !t.talk ? `<span class="excl">!</span>` : imp && !t.talk ? `<span class="temo">${imp.mood === "love" ? "😍" : imp.mood === "happy" ? "🙂" : imp.mood === "surprised" ? "😳" : "😐"}</span>` : ""}
+      <div class="tfig">${Avatar.renderAvatar(n, state.npcLooks[id], map, { flat: true, mood: t.talk ? "happy" : imp ? imp.mood : "neutral", drink: state.npcDrinks[id] })}</div>
+      <span class="tname">${esc(n.name)}</span></button>`;
+  })).join("");
+  const critters = Object.entries(state.daily.mascots || {}).map(([k, [x, y]]) =>
+    `<button class="tmascot ${state.daily.pats.includes(k) ? "patted" : ""}" data-act="mascot" data-k="${k}" style="left:${x}%;top:${y}%" title="${Mascots.MASCOTS[k].name}">${Mascots.svg(k)}</button>`).join("");
+  const mayor = `<button class="tnpc mayor" data-act="mayor" style="left:62%;top:21%;--pc:${Town.MAYOR.color}">
+    <div class="tfig">${Avatar.renderAvatar(Town.MAYOR.model, Town.MAYOR.look, Town.MAYOR.items, { flat: true, mood: "happy" })}</div><span class="tname">Mayor</span></button>`;
+  const pp = placePos(state.playerAt);
+  const me = `<div class="tplayer" id="tplayer" style="left:${pp.x}%;top:${pp.y}%">
+    <div class="tfig">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div><span class="tname you">⭐ ${esc(state.player.name)}</span></div>`;
+
+  return `<section class="town">
+    <div class="map-wrap"><div class="map">${mapSVG()}${places}${critters}${outside}${mayor}${me}</div></div>
+    <aside class="town-side">
+      <div class="notice">
+        <div class="notice-pin">📌</div>
+        <div class="notice-head">${bust(Town.MAYOR.model, Town.MAYOR.look, "happy", { })}<div><b>Petalbrook News</b><span class="muted">Day ${state.day}</span></div></div>
+        <p>${esc(Social.DAY_VIBE_LINES[state.dayVibe])} <b>${Style.VIBES[state.dayVibe].emoji} ${Style.VIBES[state.dayVibe].label}</b> outfits earn bonus love today.</p>
+        <div class="quick">
+          <button class="btn primary" data-tab="studio">👗 Change outfit</button>
+          <button class="btn" data-act="go" data-place="home">🏠 Home</button>
+        </div>
+      </div>
+      ${tasksCard()}
+    </aside>
+  </section>`;
+}
+function tasksCard() {
+  const v = Style.VIBES[state.dayVibe];
+  const daily = state.daily.tasks.map(id => Town.TASKS.find(t => t.id === id)).filter(Boolean).map(t => {
+    const done = state.daily.done.includes(t.id);
+    return `<li class="${done ? "done" : ""}"><span class="tick">${done ? "✓" : ""}</span>${esc(t.text(v))}<b>+${t.reward} 🌸</b></li>`;
+  }).join("");
+  const starters = Town.STARTER.filter(t => !state.starterDone.includes(t.id)).slice(0, 2).map(t =>
+    `<li><span class="tick star">★</span>${esc(t.text)}<b>+${t.reward} 🌸</b></li>`).join("");
+  return `<div class="tasks"><h3>📋 Today's town tasks</h3><ul>${daily}</ul>${starters ? `<h3>🌱 Settling in</h3><ul>${starters}</ul>` : ""}</div>`;
+}
+
+function goTo(k) {
+  const el = document.getElementById("tplayer");
+  const arrive = () => {
+    state.playerAt = k;
+    if (!state.daily.visited.includes(k)) state.daily.visited.push(k);
+    save();
+    if (k === "cafe") { state.tab = "cafe"; return render(); }
+    if (k === "home") { state.tab = "home"; return render(); }
+    render();
+    if (k === "boutique") return openBoutique();
+    if (k === "nest") return openNest();
+    if (k === "hall") return openHall();
+    toast({ plaza: "⛲ The fountain sparkles. Someone tossed a petal in.", park: "🌳 Birds, breeze, a sleepy pond. Lovely.",
+      station: "🚉 The little train toots hello." }[k] || "");
+  };
+  if (!el || state.playerAt === k || state.tab !== "town") return arrive();
+  const p = placePos(k);
+  el.classList.add("walking");
+  const from = placePos(state.playerAt);
+  el.classList.toggle("flip", p.x < from.x);
+  el.style.left = p.x + "%"; el.style.top = p.y + "%";
+  setTimeout(arrive, 760);
+}
+
+/* ---------------- mascots ---------------- */
+function openMascot(k) {
+  const m = Mascots.MASCOTS[k];
+  const patted = state.daily.pats.includes(k);
+  const count = state.critters[k] || 0;
+  modal(`<div class="critter" style="--pc:${m.color}">
+    <div class="cr-fig">${Mascots.svg(k, "bob")}</div>
+    <h2>${m.name}</h2>
+    <p class="muted">${m.blurb}</p>
+    <p class="cr-line"><em>${esc(pick(m.lines).replace(/\*/g, ""))}</em></p>
+    <div class="cr-hearts">${[0, 1, 2].map(i => `<span class="${count > i ? "on" : ""}">♥</span>`).join("")}<small>${count >= 3 ? "Best buds! Plush gifted 🧸" : "Say hi 3 days to get a plush"}</small></div>
+    <button class="btn primary big" data-act="pat" data-k="${k}" ${patted ? "disabled" : ""}>${patted ? "Already said hi today 💛" : "👋 Say hi (+5 🌸)"}</button>
+  </div>`, { cls: "sheet-center" });
+}
+function patMascot(k) {
+  if (state.daily.pats.includes(k)) return;
+  state.daily.pats.push(k); state.daily.patted += 1;
+  state.critters[k] = (state.critters[k] || 0) + 1;
+  state.petals += 5;
+  let gift = "";
+  if (state.critters[k] === 3) { const f = "plush_" + k; state.house.inv[f] = (state.house.inv[f] || 0) + 1; gift = ` ${Mascots.MASCOTS[k].name} gave you a plush of itself! 🧸`; }
+  save();
+  const fig = document.querySelector(".cr-fig"); if (fig) hearts(fig);
+  setTimeout(() => { closeModal(); render(); toast(`+5 🌸${gift}`); }, 650);
+}
+
+/* ===================================================================
+ * HOME
+ * =================================================================== */
+function furniIcon(fid) {
+  const f = Town.FURNI[fid]; if (!f) return "";
+  return f.svg ? Mascots.svg(f.svg) : `<span class="fe">${f.e}</span>`;
+}
+function canUpgrade() { const n = Town.HOUSE[state.house.level + 1]; return n && state.petals >= n.cost; }
+function homeView() {
+  const H = state.house, L = Town.HOUSE[H.level], map = itemsMap();
+  const at = {}; H.placed.forEach(p => { at[p.at] = p.fid; });
+  const decor = !!fx.decor;
+  const wall = Array.from({ length: L.wall }, (_, i) => {
+    const c = "w:" + i, f = at[c];
+    return `<button class="wslot ${f ? "full" : ""}" data-act="cell" data-cell="${c}" ${!decor && !f ? "tabindex=-1" : ""}>${f ? furniIcon(f) : ""}</button>`;
+  }).join("");
+  const floor = [];
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    const id = `f:${r}:${c}`, f = at[id];
+    floor.push(`<button class="fcell ${f ? "full" : ""}" data-act="cell" data-cell="${id}">${f ? furniIcon(f) : ""}</button>`);
+  }
+  const inv = Object.entries(H.inv).filter(([, n]) => n > 0);
+  const tray = decor ? `<div class="tray">
+      <div class="tray-row">${inv.length ? inv.map(([f, n]) => `<button class="titem ${fx.sel === f ? "on" : ""}" data-act="pickinv" data-f="${f}" title="${esc(Town.FURNI[f].name)}">
+        ${furniIcon(f)}<small>×${n}</small></button>`).join("") : `<span class="muted">No furniture in storage. Visit <b>Nest Furniture</b> in town!</span>`}</div>
+      <div class="surf"><span class="muted">Walls</span>${H.walls.map(k => `<button class="sw ${H.wall === k ? "on" : ""}" style="background:${Town.WALLS[k].css}" data-act="setwall" data-k="${k}" title="${Town.WALLS[k].name}"></button>`).join("")}
+        <span class="muted">Floor</span>${H.floors.map(k => `<button class="sw ${H.floor === k ? "on" : ""}" style="background:${Town.FLOORS[k].css}" data-act="setfloor" data-k="${k}" title="${Town.FLOORS[k].name}"></button>`).join("")}</div>
+      <p class="hint">${fx.sel ? `Tap a ${Town.FURNI[fx.sel].w ? "spot on the wall" : "floor tile"} to place <b>${esc(Town.FURNI[fx.sel].name)}</b>.` : "Pick something above, then tap the room. Tap placed furniture to put it back in storage."}</p>
+    </div>` : "";
+  const next = Town.HOUSE[H.level + 1];
+  return `<section class="home">
+    <div class="home-head">
+      <div><div class="kicker">${L.emoji} ${esc(state.player.name)}'s ${L.name.toLowerCase()}</div>
+        <h2>Home sweet home</h2></div>
+      <div class="home-btns">
+        <button class="btn ${decor ? "primary" : ""}" data-act="decor">${decor ? "✓ Done" : "🎨 Decorate"}</button>
+        <button class="btn" data-act="sleep">🛏️ Sleep</button>
+      </div>
+    </div>
+    <div class="room ${decor ? "decor" : ""} lvl-${H.level}" style="--wall:${Town.WALLS[H.wall].css};--floor:${Town.FLOORS[H.floor].css};--cols:${L.cols};--rows:${L.rows};--wslots:${L.wall}">
+      <div class="r-wall"><div class="r-wslots">${wall}</div><div class="r-base"></div></div>
+      <div class="r-floor"><div class="r-grid">${floor.join("")}</div></div>
+      <button class="r-wardrobe" data-tab="studio" title="Wardrobe — change outfit"><span>🚪</span><b>Wardrobe</b></button>
+      <div class="r-me">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
+    </div>
+    ${tray}
+    ${next ? `<div class="upg"><div><b>Next: ${next.emoji} ${next.name}</b><span class="muted">Bigger room (${next.cols}×${next.rows}) · ${next.cost} 🌸 at the Town Hall</span></div>
+      <div class="upg-bar"><i style="width:${Math.min(100, Math.round(state.petals / next.cost * 100))}%"></i></div></div>` : `<div class="upg"><b>🏰 You live in the dream house!</b></div>`}
+    <div class="me-hero">
+      <div class="me-fig">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
+      <div class="me-info">
+        <div class="kicker">That's you!</div>
+        <h2>${esc(state.player.name)}</h2>
+        <p class="muted">Hair, skin, makeup — make your character look just like you.</p>
+        <div class="row-btns"><button class="btn primary" data-act="editme">💄 Edit my look</button>
+          <button class="btn" data-tab="studio">👗 Change outfit</button></div>
+        <button class="linkbtn" data-act="wear">✅ Log today's outfit as worn (real-life laundry tracker)</button>
+      </div>
+    </div>
+    <h2 class="sec">🎮 Extras</h2>
+    <div class="extras">
+      <button class="xcard monster" data-act="world"><span>👹</span><b>Monster mode</b><small>Walk around… then unleash the beast</small></button>
+      <button class="xcard" data-act="help"><span>💡</span><b>How to play</b><small>Quick guide</small></button>
+      <button class="xcard" data-act="replayintro"><span>🚉</span><b>Replay arrival</b><small>Watch the intro again</small></button>
+      <button class="xcard danger" data-act="resetfriends"><span>🔄</span><b>Restart friendships</b><small>Keeps clothes, house & petals</small></button>
+    </div>
+  </section>`;
+}
+function clickCell(cell) {
+  const H = state.house;
+  const idx = H.placed.findIndex(p => p.at === cell);
+  if (!fx.decor) {
+    if (idx >= 0) { const f = Town.FURNI[H.placed[idx].fid]; toast(`${f.svg ? "🧸" : f.e} ${f.name}`); }
+    return;
+  }
+  if (idx >= 0) {
+    const f = H.placed[idx].fid; H.placed.splice(idx, 1); H.inv[f] = (H.inv[f] || 0) + 1;
+    save(); return render();
+  }
+  if (!fx.sel) return toast("Pick something from your storage first 👇");
+  const F = Town.FURNI[fx.sel];
+  if (!!F.w !== cell.startsWith("w:")) return toast(F.w ? "That one goes on the wall 🖼️" : "That one goes on the floor 🪴");
+  H.placed.push({ fid: fx.sel, at: cell });
+  H.inv[fx.sel] -= 1; if (H.inv[fx.sel] <= 0) { delete H.inv[fx.sel]; fx.sel = null; }
+  state.daily.placedToday += 1;
+  save(); render();
+}
+
+/* ===================================================================
+ * TOWN HALL, SHOPS
+ * =================================================================== */
+function openHall() {
+  const H = state.house, L = Town.HOUSE[H.level], next = Town.HOUSE[H.level + 1];
+  const st = Town.STARTER.map(t => `<li class="${state.starterDone.includes(t.id) ? "done" : ""}"><span class="tick">${state.starterDone.includes(t.id) ? "✓" : ""}</span>${esc(t.text)}<b>+${t.reward} 🌸</b></li>`).join("");
+  modal(`<div class="hall">
+    <div class="hall-head">${bust(Town.MAYOR.model, Town.MAYOR.look, "happy")}
+      <div><h2>Town Hall</h2><p class="muted">“${esc(pick(Town.MAYOR_LINES))}” — Mayor Odile</p></div></div>
+    <div class="upgcard">
+      <div class="uc-now"><span>${L.emoji}</span><b>${L.name}</b><small>${L.cols}×${L.rows} room</small></div>
+      ${next ? `<div class="uc-arrow">→</div>
+      <div class="uc-next"><span>${next.emoji}</span><b>${next.name}</b><small>${next.cols}×${next.rows} room · ${next.wall} wall spots</small></div>` : ""}
+    </div>
+    ${next ? `<button class="btn primary big" data-act="upgrade" ${state.petals < next.cost ? "disabled" : ""}>🔨 Build the ${next.name.toLowerCase()} · ${next.cost} 🌸</button>
+      ${state.petals < next.cost ? `<p class="muted center">You have ${state.petals} 🌸 — ${next.cost - state.petals} to go. Make friends & finish tasks!</p>` : ""}`
+      : `<p class="center">🏰 The builders salute you. It doesn't get dreamier than this.</p>`}
+    <div class="tasks"><h3>🌱 Settling in</h3><ul>${st}</ul></div>
+    <button class="btn ghost" data-close>Bye, Mayor!</button>
+  </div>`, { cls: "sheet" });
+}
+function upgradeHouse() {
+  const next = Town.HOUSE[state.house.level + 1];
+  if (!next || state.petals < next.cost) return;
+  state.petals -= next.cost; state.house.level += 1;
+  save(); closeModal(true); state.tab = "home"; state.playerAt = "home"; render();
+  confetti(); toast(`🔨 The builders worked all night… welcome to your ${next.name.toLowerCase()}! ${next.emoji}`);
+}
+
+function boutiqueItem(k) {
+  const [name, category, subtype, color, pattern, season] = Town.BOUTIQUE[k];
+  return { id: "shop-" + k, name, category, subtype, color, pattern, season };
+}
+function openBoutique() {
+  const tiles = state.boutique.stock.map(k => {
+    const it = boutiqueItem(k), price = Town.clothPrice(it.category), sold = state.boutique.sold.includes(k);
+    const owned = state.items.some(i => i.name === it.name);
+    const v = Style.vibeShares(Style.itemVibes(it))[0];
+    return `<div class="shopitem ${sold ? "sold" : ""}">
+      <div class="thumb" style="--c:${it.color}">${Avatar.renderItemIcon(it)}</div>
+      <b>${esc(it.name)}</b><small>${v ? Style.VIBES[v[0]].emoji + " " + Style.VIBES[v[0]].label : ""}${owned ? " · you have one" : ""}</small>
+      <button class="btn ${sold ? "ghost" : "primary"} sm" data-act="buycloth" data-k="${k}" ${sold || state.petals < price ? "disabled" : ""}>${sold ? "Sold ✓" : `${price} 🌸`}</button>
+    </div>`;
+  }).join("");
+  modal(`<div class="shop boutique-shop">
+    <div class="shop-head"><span class="shop-ico">👗</span><div><h2>Petal & Thread</h2><p class="muted">New pieces every morning · you have <b>${state.petals} 🌸</b></p></div></div>
+    <div class="shopgrid">${tiles}</div>
+    <button class="btn ghost" data-close>Leave the shop</button>
+  </div>`, { cls: "wide" });
+}
+function buyCloth(k) {
+  const it = boutiqueItem(k), price = Town.clothPrice(it.category);
+  if (state.petals < price || state.boutique.sold.includes(k)) return;
+  state.petals -= price; state.boutique.sold.push(k);
+  const item = { ...it, id: uid("it"), status: "clean", favorite: false, timesWorn: 0, lastWorn: null, photo: null, notes: "" };
+  state.items.unshift(item);
+  save();
+  const preview = { ...state.outfit, [CATEGORIES[item.category].slot]: item.id };
+  if (item.category === "dress") { delete preview.top; delete preview.bottom; }
+  if (item.category === "top" || item.category === "bottom") delete preview.dress;
+  modal(`<div class="bought">
+    <div class="kicker">New in your closet!</div><h2>${esc(item.name)}</h2>
+    <div class="bought-fig">${Avatar.renderAvatar(state.player, preview, itemsMap(), { flat: true, mood: "love" })}</div>
+    <div class="modal-actions"><button class="btn ghost" data-act="backshop">Keep shopping</button>
+      <button class="btn primary" data-act="trynew" data-id="${item.id}">👗 Wear it now</button></div>
+  </div>`, { cls: "sheet-center" });
+  hearts(document.querySelector(".bought-fig"));
+}
+
+function openNest() {
+  const tab = fx.nestTab || "furni";
+  const H = state.house;
+  let body;
+  if (tab === "furni") body = `<div class="shopgrid furni">${Town.NEST_STOCK.map(f => {
+    const F = Town.FURNI[f]; const have = (H.inv[f] || 0) + H.placed.filter(p => p.fid === f).length;
+    return `<div class="shopitem"><div class="ficon">${furniIcon(f)}</div><b>${esc(F.name)}</b><small>${F.w ? "wall" : "floor"}${have ? ` · own ${have}` : ""}</small>
+      <button class="btn primary sm" data-act="buyfurni" data-f="${f}" ${state.petals < F.price ? "disabled" : ""}>${F.price} 🌸</button></div>`;
+  }).join("")}</div>`;
+  else {
+    const isWall = tab === "walls", list = isWall ? Town.WALLS : Town.FLOORS, owned = isWall ? H.walls : H.floors;
+    body = `<div class="shopgrid surfaces">${Object.entries(list).map(([k, w]) => {
+      const own = owned.includes(k), using = (isWall ? H.wall : H.floor) === k;
+      return `<div class="shopitem"><div class="surface" style="background:${w.css}"></div><b>${w.name}</b>
+        <button class="btn ${own ? "" : "primary"} sm" data-act="${isWall ? "buywall" : "buyfloor"}" data-k="${k}" ${!own && state.petals < w.price ? "disabled" : ""}>${using ? "✓ Using" : own ? "Use" : `${w.price} 🌸`}</button></div>`;
+    }).join("")}</div>`;
+  }
+  modal(`<div class="shop nest-shop">
+    <div class="shop-head"><span class="shop-ico">🛋️</span><div><h2>Nest Furniture</h2><p class="muted">You have <b>${state.petals} 🌸</b> · bought items go to your home storage</p></div></div>
+    <div class="subtabs">${[["furni", "🪑 Furniture"], ["walls", "🧱 Wallpaper"], ["floors", "🟫 Flooring"]].map(([k, l]) =>
+      `<button class="${tab === k ? "on" : ""}" data-act="nesttab" data-k="${k}">${l}</button>`).join("")}</div>
+    ${body}
+    <div class="modal-actions"><button class="btn ghost" data-close>Leave</button><button class="btn" data-act="gohome">🏠 Go decorate</button></div>
+  </div>`, { cls: "wide" });
+}
+function buyFurni(f) {
+  const F = Town.FURNI[f]; if (state.petals < F.price) return;
+  state.petals -= F.price; state.house.inv[f] = (state.house.inv[f] || 0) + 1; state.house.bought += 1;
+  save(); openNest(); toast(`${F.svg ? "🧸" : F.e} ${F.name} sent to your home!`);
+}
+function buySurface(listKey, prop, k) {
+  const H = state.house, list = prop === "wall" ? Town.WALLS : Town.FLOORS;
+  if (!H[listKey].includes(k)) {
+    if (state.petals < list[k].price) return;
+    state.petals -= list[k].price; H[listKey].push(k); H.bought += 1; toast(`Bought ${list[k].name}!`);
+  }
+  H[prop] = k; save(); openNest();
+}
+
+/* ===================================================================
+ * TASKS
+ * =================================================================== */
+function checkTasks() {
+  if (!state.introDone) return;
+  const d = state.daily;
+  const ctx = {
+    dayVibe: state.dayVibe, topVibe: d.topVibe, talked: d.talked, treated: d.treated, complimented: d.complimented,
+    outScore: d.outScore, visited: d.visited, placedToday: d.placedToday, lookSaved: d.lookSaved,
+    outfitsShown: (d.sigs || []).length, patted: d.patted || 0,
+    met: state.npcs.filter(n => rel(n.id).met).length, chapters: state.npcs.reduce((a, n) => a + rel(n.id).ch, 0),
+    furniOwned: state.house.bought, houseLevel: state.house.level,
+  };
+  const msgs = [];
+  d.tasks.forEach(id => {
+    const t = Town.TASKS.find(x => x.id === id);
+    if (t && !d.done.includes(id) && t.check(ctx)) { d.done.push(id); state.petals += t.reward; msgs.push(`${t.text(Style.VIBES[state.dayVibe])} +${t.reward} 🌸`); }
+  });
+  Town.STARTER.forEach(t => {
+    if (!state.starterDone.includes(t.id) && t.check(ctx)) { state.starterDone.push(t.id); state.petals += t.reward; msgs.push(`${t.text} +${t.reward} 🌸`); }
+  });
+  if (msgs.length) { save(); setTimeout(() => toast("✅ " + msgs.join(" · ")), 900); }
+}
+
+/* ===================================================================
+ * ARRIVAL STORY
+ * =================================================================== */
+function runIntro() {
+  state.tab = "town"; state.playerAt = "station";
+  runScene({
+    npc: Town.MAYOR.model, look: Town.MAYOR.look, items: Town.MAYOR.items, guide: true,
+    beats: Town.INTRO, scene: "station", title: "Welcome to Petalbrook",
+    fns: {
+      name: resume => {
+        modal(`<h2>What's your name?</h2>
+          <input id="intro-name" value="${esc(state.player.name || "Jade")}" maxlength="20" placeholder="Your name"/>
+          <div class="modal-actions"><span></span><button class="btn primary" id="intro-ok">That's me ✨</button></div>`, { cls: "sheet-center nodismiss" });
+        const inp = document.getElementById("intro-name"); inp.focus(); inp.select();
+        const ok = () => { state.player.name = inp.value.trim() || "Jade"; save(); closeModal(true); resume(); };
+        document.getElementById("intro-ok").onclick = ok;
+        inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+      },
+      look: resume => {
+        let done = false;
+        openCharModal("me", { onSave: () => { if (!done) { done = true; resume(); } } });
+      },
+    },
+    onDone: () => {
+      state.introDone = true;
+      if (!state.introPaid) { state.introPaid = true; state.petals += 150; }
+      state.tab = "town"; save();
+      setTimeout(() => toast("🌸 +150 petals from the Mayor! Tap anywhere on the map to walk there."), 500);
+    },
+  });
+}
+
+/* ===================================================================
+ * EVENTS
+ * =================================================================== */
+function act(el, e) {
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case "equip": return equip(itemById(id));
+    case "equip-card": e.stopPropagation(); return equip(itemById(id));
+    case "rackcat": state.rackCat = el.dataset.cat; save(); return render();
+    case "lock": state.locks[el.dataset.slot] = !state.locks[el.dataset.slot]; save(); return render();
+    case "clearslot": return clearSlot(el.dataset.slot);
+    case "shuffle": return shuffleOutfit();
+    case "undress": return undress();
+    case "savelook": return saveLook();
+    case "season": state.season = el.dataset.season; save(); render(); return toast(`${SEASON_EMOJI[state.season]} Surprise me now picks ${state.season === "all" ? "any season" : state.season + " clothes"}`);
+    case "wear": return wearToday();
+    case "additem": return openItemModal(null, el.dataset.cat);
+    case "edit": if (e.target.closest("button")) return; return openItemModal(id);
+    case "fav": { e.stopPropagation(); const it = itemById(id); it.favorite = !it.favorite; save(); return render(); }
+    case "setstatus": { e.stopPropagation(); const it = itemById(id); it.status = el.dataset.status; save(); return render(); }
+    case "washall": return washAll();
+    case "fcat": state.filters.category = el.dataset.cat; save(); return render();
+    case "fstatus": state.filters.status = el.dataset.status; save(); return render();
+    case "closettab": state.closetTab = el.dataset.sub; save(); return render();
+    case "loadlook": return loadLook(id);
+    case "dellook": return confirmBox("Delete this look?", "The clothes stay in your closet.", "Delete", () => { state.looks = state.looks.filter(o => o.id !== id); save(); render(); });
+    case "npc": return openNpcSheet(id);
+    case "talk": return doTalk(id);
+    case "treat": return openTreat(id);
+    case "give": return giveDrink(id, el.dataset.drink);
+    case "compliment": return doCompliment(id);
+    case "hangout": return openHangout(id);
+    case "hang": return doHangout(id, el.dataset.place);
+    case "profile": closeModal(true); return openProfile(id);
+    case "endday": return endDay();
+    case "go": return goTo(el.dataset.place);
+    case "mayor": return openHall();
+    case "buycloth": return buyCloth(+el.dataset.k);
+    case "buyfurni": return buyFurni(el.dataset.f);
+    case "buywall": return buySurface("walls", "wall", el.dataset.k);
+    case "buyfloor": return buySurface("floors", "floor", el.dataset.k);
+    case "nesttab": fx.nestTab = el.dataset.k; return openNest();
+    case "upgrade": return upgradeHouse();
+    case "decor": fx.decor = !fx.decor; fx.sel = null; return render();
+    case "pickinv": fx.sel = fx.sel === el.dataset.f ? null : el.dataset.f; return render();
+    case "cell": return clickCell(el.dataset.cell);
+    case "setwall": state.house.wall = el.dataset.k; save(); return render();
+    case "setfloor": state.house.floor = el.dataset.k; save(); return render();
+    case "sleep": return endDay();
+    case "nest": return openNest();
+    case "boutique": return openBoutique();
+    case "backshop": return openBoutique();
+    case "gohome": closeModal(true); state.tab = "home"; state.playerAt = "home"; fx.decor = true; save(); return render();
+    case "next-day": return nextDay();
+    case "editme": return openCharModal("me");
+    case "mascot": return openMascot(el.dataset.k);
+    case "pat": return patMascot(el.dataset.k);
+    case "trynew": closeModal(true); { const it = itemById(id); if (it) { state.outfit[CATEGORIES[it.category].slot] = it.id; if (it.category === "dress") { delete state.outfit.top; delete state.outfit.bottom; } if (it.category === "top" || it.category === "bottom") delete state.outfit.dress; } } state.tab = "studio"; fx.equip = true; save(); return render();
+    case "editnpc": closeModal(true); return openCharModal(id);
+    case "addnpc": return openCharModal("new");
+    case "world": state.tab = "world"; save(); return render();
+    case "help": return showIntro();
+    case "replayintro": state.introDone = false; save(); return render();
+    case "resetfriends": return confirmBox("Restart all friendships?", "Hearts, stories, memories and days reset. Your clothes and looks stay.", "Restart", () => {
+      state.npcs.forEach(n => { state.rel[n.id] = freshRel(); });
+      state.memories = []; state.day = 0; state.prevSig = null; startDay(); save(); render(); toast("Fresh start ☀️");
+    });
+  }
+}
 function wire() {
   const root = app();
   root.onclick = e => {
-    const t = e.target;
-    const d = (k) => t.closest(`[data-${k}]`)?.dataset[k];
-    if (t.closest("[data-tab]")) { state.tab = t.closest("[data-tab]").dataset.tab; save(); render(); return; }
-    if (t.closest("[data-season]")) { state.season = t.closest("[data-season]").dataset.season; save(); render(); return; }
-    if (t.closest("[data-cat]")) { state.filters.category = t.closest("[data-cat]").dataset.cat; save(); render(); return; }
-    if (t.closest("[data-status]") && t.closest("[data-status]").dataset.status.indexOf("|") === -1) {
-      state.filters.status = t.closest("[data-status]").dataset.status; save(); render(); return; }
-
-    if (t.id === "shuffle") return shuffleOutfit();
-    if (t.id === "saveoutfit") return saveCurrentOutfit();
-    if (t.id === "wear") return wearOutfit();
-    if (t.id === "washall") return washAll();
-    if (t.id === "additem") return openItemModal();
-    if (t.id === "addmodel") return openModelModal();
-
-    if (t.id === "cafe-chat") return cafeGossip();
-    if (t.id === "cafe-looks") return cafeNewLooks();
-    if (t.id === "cafe-coffee") return cafeRound("coffee");
-    if (t.id === "cafe-matcha") return cafeRound("matcha");
-    if (t.closest("[data-cafedrink]")) {
-      const [id, ty] = t.closest("[data-cafedrink]").dataset.cafedrink.split("|"); return cafeDrink(id, ty); }
-    if (t.closest("[data-cafeline]")) return cafeLine(t.closest("[data-cafeline]").dataset.cafeline);
-
-    if (d("lock") !== undefined && t.closest("[data-lock]")) {
-      const s = t.closest("[data-lock]").dataset.lock; state.locks[s] = !state.locks[s]; save(); render(); return; }
-    if (t.closest("[data-clearslot]")) return clearSlot(t.closest("[data-clearslot]").dataset.clearslot);
-
-    if (t.closest("[data-equip]")) return equip(itemById(t.closest("[data-equip]").dataset.equip));
-    if (t.closest("[data-fav]")) return toggleFav(t.closest("[data-fav]").dataset.fav);
-    if (t.closest("[data-edit]")) return openItemModal(t.closest("[data-edit]").dataset.edit);
-    if (t.closest("[data-status]")) {
-      const [id, st] = t.closest("[data-status]").dataset.status.split("|"); return setStatus(id, st); }
-
-    if (t.closest("[data-loadoutfit]")) return loadOutfit(state.savedOutfits.find(o => o.id === t.closest("[data-loadoutfit]").dataset.loadoutfit));
-    if (t.closest("[data-deloutfit]")) {
-      const id = t.closest("[data-deloutfit]").dataset.deloutfit;
-      state.savedOutfits = state.savedOutfits.filter(o => o.id !== id); save(); render(); return; }
-
-    if (t.closest("[data-usemodel]")) { state.activeModelId = t.closest("[data-usemodel]").dataset.usemodel; state.tab = "studio"; save(); render(); return; }
-    if (t.closest("[data-editmodel]")) return openModelModal(t.closest("[data-editmodel]").dataset.editmodel);
-    if (t.closest("[data-delmodel]")) {
-      const id = t.closest("[data-delmodel]").dataset.delmodel;
-      if (state.models.length <= 1) return;
-      state.models = state.models.filter(m => m.id !== id);
-      if (state.activeModelId === id) state.activeModelId = state.models[0].id;
-      save(); render(); return; }
-
-    // tap card body (not a button) → edit
-    const card = t.closest(".card");
-    if (card && !t.closest("button")) return openItemModal(card.dataset.item);
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { state.tab = tab.dataset.tab; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const a = e.target.closest("[data-act]");
+    if (a) act(a, e);
   };
   const search = document.getElementById("search");
-  if (search) search.oninput = e => { state.filters.search = e.target.value; const v = e.target.value;
-    // light re-render preserving focus
+  if (search) search.oninput = e => {
+    state.filters.search = e.target.value;
     const grid = document.querySelector(".grid");
-    let list = state.items.slice();
-    const f = state.filters;
-    if (f.category !== "all") list = list.filter(i => i.category === f.category);
-    if (f.status !== "all") list = list.filter(i => f.status === "clean" ? isAvailable(i) : !isAvailable(i));
-    if (v) { const q = v.toLowerCase(); list = list.filter(i => i.name.toLowerCase().includes(q)); }
-    list.sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
-    if (grid) grid.innerHTML = list.map(itemCard).join("") || `<p class="empty">No matches.</p>`;
+    if (grid) grid.innerHTML = filteredItems().map(itemCard).join("") || `<p class="empty">No matches.</p>`;
+    save();
   };
 }
+document.addEventListener("keydown", e => { const m = document.querySelector(".modal-back"); if (e.key === "Escape" && m && !m.classList.contains("nodismiss")) closeModal(); });
 
 /* ---------- utils ---------- */
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -840,4 +1971,4 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 /* ---------- boot ---------- */
 load();
 render();
-window._dr = { state, save, render, reset: () => { localStorage.removeItem(STORE_KEY); load(); render(); } };
+window._jc = { get state() { return state; }, save, render, reset: () => { localStorage.removeItem(STORE_KEY); location.reload(); } };

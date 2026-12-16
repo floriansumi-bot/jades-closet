@@ -1,72 +1,57 @@
-# 👗 Jade's Closet
+# 🌸 Jade's Closet — life in Petalbrook
 
-A cute wardrobe app for tracking clothes, what's clean, and building outfits —
-with a dressable illustrated **model** that actually wears the looks.
+A cozy dress-up + friendship life game. You step off the train in the little
+town of **Petalbrook**, move into a tent, and slowly build a life: dress up,
+meet the neighbours, become besties, decorate (and upgrade) your home.
+All characters, art and story are original.
 
 **Live:** https://floriansumi-bot.github.io/jades-closet/
 
-Everything is editable: clothes, models, outfits. No account, no internet
-needed after the first load. All data is saved privately in the browser.
+No account, works offline after the first load. Everything saves in the browser.
 
-## What it does
+## How it plays
 
-- **Studio** — a paper‑doll model wears your outfit. Tap pieces to dress her,
-  hit **🎲 Surprise me** for an auto‑outfit (only from *clean* clothes),
-  🔒 lock pieces you like and reshuffle the rest.
-- **Café ☕** — the whole cast hangs out in a cute café. Hand them coffee or
-  matcha, hit **💬 Let them gossip** and they compliment each other's looks,
-  **🎲 New looks** to restyle everyone. Their outfits come from your Looks.
-- **World 👹** — a little Sims‑style room you can walk around (tap the floor,
-  use the on‑screen pad, or WASD / arrow keys). Then **unleash a giant monster**
-  that chases everyone and chomps their heads off 💀 — regrow them any time.
-- **Closet** — add every piece of clothing (name, type, colour, pattern,
-  season, optional photo). Mark things ✨ clean or 🧺 in‑the‑wash. Search,
-  filter and favourite ★. Comes pre‑loaded with a big starter wardrobe.
-- **Looks** — a dozen ready‑made outfits to try on in one tap, plus any you save.
-- **Laundry** — see what's waiting to be washed; one tap to wash it all.
-- **Cast** — illustrated models you fully control: **body type** (femme / masc),
-  skin tone, **19 hairstyles**, hair & eye colour, **facial hair**, and a whole
-  **💄 makeup studio** (lipstick, eyeshadow, lashes, blush, sparkle). Ships with
-  five characters — including Théo — and you can add your own.
-- **🎵 Music** — tap the floating note for a sweet looping tune (it's synthesised
-  in the browser, so no files and it works offline).
+- **🚉 Arrival story** — Mayor Odile welcomes you, you pick your name and make
+  your character look like you, then get the keys to… a tent.
+- **👗 Dress up (centre button)** — a dressing room with an instant clothes rack,
+  a **style score** (0–100) and outfit **vibes** (cute, chic, cozy, edgy, glam,
+  sporty, boho). Each day has a vibe — match it for bonus love and 🌸.
+- **🗺️ Town** — an illustrated map. Tap anywhere and your character walks there:
+  Café Lumière, the plaza, Willow Park, Petal & Thread (clothes), Nest Furniture,
+  the Town Hall, your home. Neighbours hang out in different spots each day.
+  Everyone reacts to your outfit when you go out — **change outfits during the
+  day** for fresh reactions and more petals if your score goes up.
+- **💞 Friends** — Mara, Yuki, Aïsha, Lena and Théo each have tastes, a favourite
+  drink and a 3-chapter story. Talk (dialogue choices), treat, compliment, hang
+  out. Stranger → Acquaintance → Friend → Close friend → **Bestie 👑**.
+  Reaching Friend gets you a gift for your home. Memories go into a polaroid album.
+- **🌱 Little townsfolk** — Toffu, Pebble, Chamomile and Lumi wander town.
+  Say hi three days in a row and they give you a plush of themselves.
+- **🏠 Home** — decorate with furniture, wallpaper and floors; upgrade
+  tent → cabin → cottage → dream house at the Town Hall. Sleep to start a new day.
+- **🌸 Petals** — earned from style bonuses, chats, stories, daily town tasks.
+- **👚 Closet** — the real wardrobe tracker is still here: clothes, saved looks,
+  laundry (log what you actually wore).
+- **👹 Monster mode** — still in Home → Extras.
 
-## How to run it
+## Run it
 
-It's a plain website — nothing to install.
-
-**Easiest:** double‑click `index.html` to open it in any browser.
-
-**As a little local server** (nicer URL, needed for some browsers' photo
-upload):
-
-```
-node server.js          # then open http://localhost:4173
-```
-
-## Putting it on her phone
-
-1. Host the folder anywhere static (Netlify drop, Vercel, GitHub Pages…), or
-   run the server on a laptop on the same Wi‑Fi.
-2. Open the link on her phone → browser menu → **Add to Home Screen**.
-   It then opens like a normal app.
-
-Her wardrobe lives in that browser's storage, so it stays on her device.
-Use the same browser to keep the data.
+Double-click `index.html`, or `node server.js` → http://localhost:4173.
+On a phone: open the link → **Add to Home Screen**.
 
 ## Files
 
 | file | what it is |
 |------|------------|
-| `index.html` | the page shell |
-| `styles.css` | all the styling |
-| `avatar.js`  | the illustrated model + clothing drawing engine (pure SVG) |
-| `app.js`     | the app: wardrobe, outfits, laundry, models, saving |
-| `server.js`  | tiny zero‑dependency static server for local use |
+| `index.html` / `styles.css` | page shell and all the styling |
+| `avatar.js`  | anime-style SVG characters: faces, moods, hair, clothes |
+| `style.js`   | outfit vibes and style score |
+| `social.js`  | the regulars: personalities, dialogue, stories |
+| `town.js`    | Petalbrook: map, mayor, house levels, shops, tasks |
+| `mascots.js` | the little townsfolk (SVG) |
+| `app.js`     | game state, screens, scenes, saving |
+| `world.js`   | monster mode |
+| `music.js`   | synthesised background music |
 
-## Notes
-
-- Data is stored under the key `dressingRoom.v2` in `localStorage`.
-- First launch seeds a small starter wardrobe + 4 models so it isn't empty —
-  delete any of it freely.
-- No tracking, no network calls except the web font on first load.
+Save data lives under `jadesCloset.v4` in localStorage. Older saves
+(`dressingRoom.v3`) are migrated automatically — clothes and looks are kept.

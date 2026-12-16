@@ -1,13 +1,23 @@
 {
   "name": "Jade's Closet",
   "short_name": "Jade's Closet",
-  "description": "Track your clothes, see what's clean, and build outfits on a dressable model.",
+  "description": "Move to Petalbrook: dress up, make friends, decorate your home.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f7eff5",
-  "theme_color": "#d6629b",
+  "background_color": "#fff0f8",
+  "theme_color": "#ff5fa2",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
