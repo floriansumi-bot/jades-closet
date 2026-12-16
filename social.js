@@ -421,4 +421,72 @@
   }
 
   window.Social = { TONES, DRINKS, LEVELS, CAST, GENERIC, SHARED_SMALL, GREET, BYE, HANGOUTS, DAY_VIBE_LINES, contentFor, levelOf };
+
+  /* ---------------- open-world life ---------------- */
+  // two neighbours chatting when they bump into each other
+  const CHATTER = [
+    ["Did you see the sunset yesterday?", "It looked like a peach. A big sleepy peach."],
+    ["I think the fountain likes me.", "It splashed you twice. That's love."],
+    ["New haircut?", "Shh, I'm pretending it was on purpose."],
+    ["Café later?", "Café always."],
+    ["Have you met the new neighbour?", "Yes! Great taste in clothes."],
+    ["I saw Toffu photosynthesising again.", "Living its best life, honestly."],
+    ["Is it just me or is it chilly?", "It's you. You're in shorts."],
+    ["I had the strangest dream.", "Was I in it?", ],
+    ["Do you hear music?", "That's Aïsha practising. Again."],
+    ["Pebble hasn't moved in three days.", "Respect."],
+    ["I'm on a snack quest.", "Take me with you."],
+    ["Your outfit's cute today!", "Stop, you're cuter."],
+    ["Have you tried the chai?", "Théo's chai fixes everything."],
+    ["I lost my umbrella.", "Lumi is using it as a tent."],
+  ];
+  const OUTDOOR_HI = ["Oh, hi!", "Hey you!", "Ooh, look who it is!", "Hiii!", "Morning! …or whatever time it is."];
+
+  // favours a neighbour can ask for
+  const REQUEST_LINES = {
+    vibe: ["Could you wear something {v} for me today? I need inspiration!", "I'm in a {v} mood. Show me a {v} look later?", "Dress {v} and come find me. Please? 🙏"],
+    drink: ["I'd do anything for a {d} right now…", "Is it weird to dream about a {d}? Asking for me.", "If someone brought me a {d}, I'd owe them forever."],
+  };
+  const REQUEST_DONE = ["You remembered! You're the best 💖", "YES. This is exactly it. Thank you!", "Okay, you're officially my favourite person."];
+
+  // what a friend says when you walk somewhere together
+  const FOLLOW_LINES = {
+    cafe: ["Café date! I'm getting a pastry.", "Let's sit by the window."],
+    boutique: ["Ooh, shopping! I'll be honest about everything.", "Try the weird one. Trust me."],
+    nest: ["Imagine this sofa in your place…", "Your house needs a disco ball. I'm just saying."],
+    hall: ["Hi, Mayor! …She's waving at you, not me.", "Town Hall makes me feel like I'm in trouble."],
+    home: ["So this is your place! Cute!", "I call the comfy spot."],
+    plaza: ["Let's make a wish at the fountain.", "People-watching time."],
+    park: ["The pond is so calm today.", "Race you to the bench!"],
+    station: ["Where would you go if you hopped on?", "I love the little train."],
+  };
+
+  // letters that arrive in your mailbox ({me} = you)
+  const LETTERS = {
+    m1: ["Dear {me},\nI painted the café window at sunrise and thought of you. Come see it sometime?\n— Mara 🎨",
+         "{me}!\nI found a colour today that looks exactly like your laugh. Is that weird? It's a nice yellow.\n— Mara",
+         "Hi {me},\nThank you for being patient with my shy days. They're shorter when you're around.\n— Mara 🌸"],
+    m2: ["{me},\nYour outfit yesterday? Inspired three sketches. Don't let it go to your head.\n— Yuki ✂️",
+         "To my second opinion,\nI'm attaching a little something. You'll need it for my next show.\n— Y.",
+         "{me},\nI told my teacher about you. She said 'who?' I said 'my muse'. Ugh. Forget I wrote that.\n— Yuki"],
+    m3: ["{me}!!!\nFriday set was SO good because you were dancing badly in the front. Keep doing that forever.\n— Aïsha 🎧",
+         "Yo {me},\nI made a playlist called 'walking around Petalbrook with {me}'. It slaps.\n— Aïsha",
+         "{me}!\nHere's a little something for your place. Put it somewhere loud.\n— A 💛"],
+    m4: ["Hi {me}!!\nRan 10k this morning and thought about our snack plans the whole time. Priorities!\n— Lena 🏃‍♀️",
+         "Dear {me},\nThank you for cheering for me. Even the slow days. Especially the slow days.\n— Lena 💛",
+         "{me}!\nI baked too many muffins. That's a lie, I baked them for you.\n— Lena 🧁"],
+    m5: ["{me},\nthe kettle sings / the chairs wait / your cup is ready\n— Théo ☕",
+         "Salut {me},\nIf you come by early tomorrow, first chai's on me.\n— T.",
+         "{me},\nI wrote one about the rain. You're in the third line. Don't ask which.\n— Théo"],
+    generic: ["Hi {me}!\nJust wanted to say Petalbrook feels friendlier since you moved in.\n— {name}",
+              "{me}!\nI saw something today that reminded me of you. Sending a little something!\n— {name}",
+              "Dear {me},\nThanks for always saying hi. It means a lot.\n— {name} ✨"],
+  };
+  const MAYOR_LETTERS = {
+    welcome: "Dear {me},\nWelcome to Petalbrook! I hope your first night in the tent was cosy. Here are some petals to help you settle in.\n— Mayor Odile 🌿",
+    upgrade: "Dear {me},\nThe builders tell me your new home is lovely. Petalbrook is lucky to have you!\n— Mayor Odile",
+  };
+
+  window.Social = Object.assign(window.Social, { CHATTER, OUTDOOR_HI, REQUEST_LINES, REQUEST_DONE, FOLLOW_LINES, LETTERS, MAYOR_LETTERS });
+
 })();

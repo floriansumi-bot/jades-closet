@@ -152,6 +152,7 @@
     { id: "look",   text: () => "Save a new look 💾",                    reward: 15, check: c => c.lookSaved },
     { id: "change", text: () => "Change outfits and go out again 👗",     reward: 20, check: c => c.outfitsShown >= 2 },
     { id: "pat",    text: () => "Say hi to a little townsfolk 🌱",         reward: 10, check: c => c.patted >= 1 },
+    { id: "favour", text: () => "Do a favour for a neighbour 💭",          reward: 25, check: c => c.favours >= 1 },
   ];
   /* one-time welcome tasks */
   const STARTER = [
