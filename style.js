@@ -25,6 +25,10 @@
     sneakers: { sporty: 2 }, flats: { cute: 1.5, chic: .5 }, boots: { edgy: 1, cozy: .5 },
     heels: { glam: 1.5, chic: 1 }, sandals: { boho: 1.5 },
     hat: { boho: 1.5 }, beanie: { cozy: 1.5 }, cap: { sporty: 1.5 }, headband: { cute: 1.5 }, headscarf: { boho: 1, chic: .5 },
+    sailor: { cute: 1.3, chic: .4 }, hoodie: { cozy: 1.3, sporty: .6, edgy: .3 }, wrap: { boho: .9, chic: .8 }, ruffle: { cute: 1.7 },
+    pleated: { cute: 1.1, chic: .5, sporty: .2 }, wide: { chic: 1, boho: .6 }, pinafore: { cute: 1.4, boho: .3 }, frilly: { cute: 2.1 },
+    kimono: { boho: 1.2, chic: .5 }, platforms: { edgy: .8, cute: .6 }, loafers: { chic: 1, cute: .6 },
+    beret: { chic: 1, cute: .5 }, bucket: { sporty: .6, edgy: .4, cute: .3 }, clips: { cute: 1.4 }, socks: { cute: 1, sporty: .3 },
     necklace: { glam: 1, chic: .5 }, earrings: { glam: 1.5 }, scarf: { cozy: 1, boho: .5 },
     glasses: { chic: 1, edgy: .3 }, belt: { chic: 1 }, bag: { chic: .5, boho: .5 },
   };

@@ -162,6 +162,13 @@
 
     /* ---------- actors' brains ---------- */
     const think = (a, dt) => {
+      if (a.wander && a.wander.path) {                                     // vehicles: drive the path, jump back to the start
+        const P = a.wander.path; a.pi = a.pi || 1;
+        const [tx, ty] = P[a.pi], dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+        if (d < 8) { a.pi += 1; if (a.pi >= P.length) { a.x = P[0][0]; a.y = P[0][1]; a.pi = 1; } return true; }
+        const sp = Math.min(d, (a.speed || 120) * dt); a.x += dx / d * sp; a.y += dy / d * sp; a.face = dx < 0 ? -1 : 1;
+        return true;
+      }
       if (!a.wander || a.talking > 0) { a.talking = Math.max(0, (a.talking || 0) - dt); return false; }
       if (dist(a, pl) < 58 && !pl.goal) { a.face = pl.x < a.x ? -1 : 1; return false; }   // stop and look at you
       if (!a.goal) {
@@ -236,7 +243,7 @@
       worldEl.style.transform = `scale(${scale}) translate(${-cam.x}px, ${-cam.y}px)`;
 
       // draw
-      const place = e => { e.el.style.transform = `translate(${e.x}px, ${e.y}px)`; e.el.style.zIndex = Math.round(e.y); e.fig.style.transform = `scaleX(${e.face})`; };
+      const place = e => { e.el.style.transform = `translate(${e.x}px, ${e.y}px)`; e.el.style.zIndex = Math.round(e.y) + (e.bubbleUntil > now ? 5000 : 0); e.fig.style.transform = `scaleX(${e.face})`; };
       place(pl); actors.forEach(place); if (follower) place(follower);
       actors.forEach(a => { memo[a.id] = { x: a.x, y: a.y }; });
 
@@ -254,7 +261,7 @@
     const bubble = (id, text, ms = 2800) => {
       const a = id === "player" ? pl : actors.find(x => x.id === id) || (follower && "f-" + follower.id === id ? follower : null);
       const b = a && a.el.querySelector(".bub"); if (!b) return;
-      b.textContent = text; b.classList.add("on");
+      b.textContent = text; b.classList.add("on"); a.bubbleUntil = performance.now() + ms;
       if (a.wander) a.talking = ms / 1000;
       clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), ms);
     };

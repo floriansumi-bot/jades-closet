@@ -31,7 +31,11 @@ No account, works offline after the first load. Everything saves in the browser.
   Reaching Friend gets you a gift for your home. Memories go into a polaroid album.
 - **🌱 Little townsfolk** — Toffu, Pebble, Chamomile and Lumi wander town.
   Say hi three days in a row and they give you a plush of themselves.
-- **🏠 Home** — decorate with furniture, wallpaper and floors; upgrade
+- **👘 New pieces** — sailor collars, pleated minis, oversized hoodies, wrap
+  tops with sashes, frilly tiered dresses, pinafores, kimono jackets, platforms,
+  loafers with socks, berets, bucket hats and hair clips.
+- **🏠 Home** — decorate with 50+ hand-drawn pieces (beds, sofas, kitchen,
+  aquarium, record player, neon heart…), wallpaper and floors; upgrade
   tent → cabin → cottage → dream house at the Town Hall. Sleep to start a new day.
 - **🌸 Petals** — earned from style bonuses, chats, stories, daily town tasks.
 - **👚 Closet** — the real wardrobe tracker is still here: clothes, saved looks,
@@ -58,6 +62,8 @@ On a phone: open the link → **Add to Home Screen**.
 | `social.js`  | the regulars: personalities, dialogue, stories |
 | `town.js`    | Petalbrook: map, mayor, house levels, shops, tasks |
 | `mascots.js` | the little townsfolk (SVG) |
+| `townmap.js` | Petalbrook's streets: ground, roads, shops, houses, props, cars |
+| `furniture.js` | hand-drawn SVG furniture set |
 | `openworld.js` | walkable town engine: camera, joystick, collisions, NPC wandering, weather |
 | `sfx.js` | tiny synthesised sound effects |
 | `i18n.js` / `i18n_fr.js` | language switch and the French version |

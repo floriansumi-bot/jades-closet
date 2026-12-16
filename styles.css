@@ -899,3 +899,37 @@ body:has(.vn) .music-btn, body:has(.modal-back) .music-btn { display: none; }
 /* comfy tap targets */
 @media (pointer: coarse) { .chip, .mini, .cat, .seg button { min-height: 38px; } .wlock, .wx { width: 32px; height: 32px; } }
 @media (max-width: 480px) { .stage-card { height: 54vh; min-height: 380px; } }
+
+/* ---------- Petalbrook streets ---------- */
+.ow { background: #a3d982; }
+.ent.prop { pointer-events: none; }
+.ent.prop svg, .ent.bld svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ent.bld .blabel { top: auto; bottom: -28px; transform: translateX(-50%); font-size: 13px; }
+.ent.bld .tbadge { top: 6%; right: 2%; }
+.ent.lamp .glow { opacity: 0; transition: opacity 1s; }
+.ow:has(.ow-light.night) .ent.lamp .glow, .ow:has(.ow-light.dusk) .ent.lamp .glow { opacity: 1; }
+.spray2 { animation: spray 1.2s ease-in-out infinite; transform-origin: 100px 52px; }
+.actor.car-a .fig { width: 150px; left: -75px; }
+.actor.car-a .fig > * { animation: none; }
+.actor.car-a.walking .fig > * { animation: carbob .4s ease-in-out infinite; }
+@keyframes carbob { 50% { transform: translateY(-1.5px); } }
+.actor.car-a .tag, .actor.car-a::before { display: none; }
+.wx-snow .ent .snowcap { display: inline; }
+.ent .snowcap { display: none; }
+.wx-snow .ow-ground::after { background: rgba(255, 255, 255, .42); }
+
+/* ---------- drawn furniture & cosier rooms ---------- */
+.furni-svg { width: 92%; height: auto; overflow: visible; filter: drop-shadow(0 4px 2px rgba(60, 30, 60, .18)); }
+.fcell.wide .furni-svg { width: 96%; }
+.fcell { aspect-ratio: auto; min-height: calc(100cqw / var(--cols) * .78); align-items: end; }
+.wslot .furni-svg { width: 80%; }
+.titem .furni-svg { width: 54px; }
+.ficon .furni-svg { width: 64px; max-height: 62px; }
+.room .r-wall { box-shadow: inset 0 -18px 0 rgba(255, 255, 255, .55), inset 0 -22px 0 rgba(0, 0, 0, .05); }
+.room .r-wall::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: linear-gradient(rgba(0,0,0,.08), transparent); }
+.room .r-floor { background: var(--floor); }
+.room .r-floor::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255, 245, 220, .35), transparent 70%); pointer-events: none; }
+.room:has(.glow) .r-floor::before { background: radial-gradient(ellipse at 50% 0%, rgba(255, 240, 190, .45), transparent 70%); }
+.room .r-me { height: 50%; right: 1%; }
+.room .r-wslots { left: 24%; right: 4%; }
+.fcell .furni-svg { width: 100%; }

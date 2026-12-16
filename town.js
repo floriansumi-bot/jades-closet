@@ -91,6 +91,27 @@
     clock:    { e: "🕰️", name: "Clock", price: 45, w: true },
     window:   { e: "🪟", name: "Window", price: 55, w: true },
     star:     { e: "🌟", name: "Star light", price: 30, w: true },
+    armchair: { e: "💺", name: "Armchair", price: 70 },
+    table:    { e: "🍽️", name: "Dining table", price: 110 },
+    coffee:   { e: "☕", name: "Coffee table", price: 55 },
+    desk:     { e: "🖊️", name: "Study desk", price: 95 },
+    bookshelf:{ e: "📚", name: "Bookshelf", price: 85 },
+    dresser:  { e: "🪞", name: "Vanity dresser", price: 90 },
+    nightstand:{ e: "🛏️", name: "Nightstand", price: 40 },
+    lampfloor:{ e: "💡", name: "Floor lamp", price: 45 },
+    fridge:   { e: "🧊", name: "Retro fridge", price: 120 },
+    stove:    { e: "🍳", name: "Cute stove", price: 100 },
+    counter:  { e: "🥣", name: "Kitchen counter", price: 130 },
+    aquarium: { e: "🐠", name: "Aquarium", price: 140 },
+    record:   { e: "🎶", name: "Record player", price: 85 },
+    beanbag:  { e: "🟡", name: "Bean bag", price: 35 },
+    catbed:   { e: "🐈", name: "Cat in a bed", price: 75 },
+    easel:    { e: "🎨", name: "Easel", price: 60 },
+    rug:      { e: "🟣", name: "Round rug", price: 30 },
+    shelf:    { e: "🪴", name: "Wall shelf", price: 40, w: true },
+    neon:     { e: "💗", name: "Neon heart", price: 70, w: true },
+    poster:   { e: "🖼️", name: "Gig poster", price: 25, w: true },
+    fairy:    { e: "✨", name: "Fairy lights", price: 35, w: true },
     plush_toffu:     { e: "🧸", svg: "toffu", name: "Toffu plush", price: 45 },
     plush_pebble:    { e: "🧸", svg: "pebble", name: "Pebble plush", price: 45 },
     plush_chamomile: { e: "🧸", svg: "chamomile", name: "Chamomile plush", price: 45 },
@@ -102,7 +123,8 @@
     g_m4: { e: "🏅", name: "Lena's medal", price: 0, gift: true, w: true },
     g_m5: { e: "☕", name: "Théo's espresso machine", price: 0, gift: true },
   };
-  const NEST_STOCK = ["plush_toffu", "plush_pebble", "plush_chamomile", "plush_lumi", "bed", "sofa", "chair", "monstera", "cactus", "tulips", "bouquet", "tv", "guitar", "piano", "teddy", "candles",
+  const NEST_STOCK = ["bed", "sofa", "armchair", "table", "coffee", "desk", "bookshelf", "dresser", "nightstand", "lampfloor", "fridge", "stove", "counter",
+    "aquarium", "record", "beanbag", "catbed", "easel", "rug", "shelf", "neon", "poster", "fairy", "plush_toffu", "plush_pebble", "plush_chamomile", "plush_lumi", "sofa", "chair", "monstera", "cactus", "tulips", "bouquet", "tv", "guitar", "piano", "teddy", "candles",
     "books", "lamp", "cake", "tub", "disco", "tree", "computer", "basket", "globe", "painting", "mirror", "clock", "window", "star"];
 
   const WALLS = {
@@ -136,6 +158,13 @@
     ["Strawberry beanie", "headwear", "beanie", "#ef5350", "dots", "winter"], ["Daisy headband", "headwear", "headband", "#fff59d", "floral", "spring"],
     ["Straw sun hat", "headwear", "hat", "#f3d9a4", "solid", "summer"], ["Pearl necklace", "accessory", "necklace", "#fdfbf5", "solid", "all"],
     ["Heart sunnies", "accessory", "glasses", "#ff4f8b", "solid", "summer"], ["Mini bag", "accessory", "bag", "#9575cd", "solid", "all"],
+    ["Mint sailor top", "top", "sailor", "#a7e8d0", "solid", "summer"], ["Black pleated mini", "bottom", "pleated", "#222222", "solid", "all"],
+    ["Cloud hoodie", "top", "hoodie", "#cfe8ff", "solid", "winter"], ["Indigo wrap top", "top", "wrap", "#3f4f8f", "stripes", "fall"],
+    ["Lavender frill dress", "dress", "frilly", "#d7c4ff", "solid", "spring"], ["Checked pinafore", "dress", "pinafore", "#c0566a", "plaid", "fall"],
+    ["Navy kimono jacket", "outerwear", "kimono", "#2f3f6f", "dots", "all"], ["White platforms", "shoes", "platforms", "#fdfbf7", "solid", "all"],
+    ["Cream wide trousers", "bottom", "wide", "#fff3e0", "solid", "summer"], ["Black beret", "headwear", "beret", "#222222", "solid", "all"],
+    ["Star clips", "headwear", "clips", "#ffd34f", "solid", "all"], ["Lilac knee socks", "accessory", "socks", "#d7c4ff", "solid", "all"],
+    ["Lace ruffle blouse", "top", "ruffle", "#ffffff", "solid", "all"], ["Brown loafers", "shoes", "loafers", "#7a4a2b", "solid", "fall"],
   ];
   const clothPrice = (cat) => ({ top: 45, bottom: 50, dress: 80, outerwear: 70, shoes: 55, headwear: 35, accessory: 30 }[cat] || 40);
 

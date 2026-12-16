@@ -7,13 +7,13 @@ const OLD_KEYS = ["dressingRoom.v3", "dressingRoom.v2"];
 
 /* ---------- catalogue ---------- */
 const CATEGORIES = {
-  top:       { label: "Tops",    icon: "👚", slot: "top",       subtypes: ["tshirt", "tank", "cami", "blouse", "longsleeve", "sweater"] },
-  bottom:    { label: "Bottoms", icon: "👖", slot: "bottom",    subtypes: ["pants", "jeans", "leggings", "skirt", "shorts"] },
-  dress:     { label: "Dresses", icon: "👗", slot: "dress",     subtypes: ["dress", "maxi", "gown"] },
-  outerwear: { label: "Layers",  icon: "🧥", slot: "outerwear", subtypes: ["jacket", "cardigan", "coat"] },
-  shoes:     { label: "Shoes",   icon: "👟", slot: "shoes",     subtypes: ["sneakers", "flats", "boots", "heels", "sandals"] },
-  headwear:  { label: "Hats",    icon: "👒", slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf"] },
-  accessory: { label: "Extras",  icon: "💍", slot: "accessory", subtypes: ["necklace", "earrings", "scarf", "glasses", "belt", "bag"] },
+  top:       { label: "Tops",    icon: "👚", slot: "top",       subtypes: ["tshirt", "tank", "cami", "blouse", "longsleeve", "sweater", "sailor", "hoodie", "wrap", "ruffle"] },
+  bottom:    { label: "Bottoms", icon: "👖", slot: "bottom",    subtypes: ["pants", "jeans", "leggings", "skirt", "pleated", "shorts", "wide"] },
+  dress:     { label: "Dresses", icon: "👗", slot: "dress",     subtypes: ["dress", "maxi", "gown", "frilly", "pinafore"] },
+  outerwear: { label: "Layers",  icon: "🧥", slot: "outerwear", subtypes: ["jacket", "cardigan", "coat", "kimono"] },
+  shoes:     { label: "Shoes",   icon: "👟", slot: "shoes",     subtypes: ["sneakers", "flats", "boots", "heels", "sandals", "platforms", "loafers"] },
+  headwear:  { label: "Hats",    icon: "👒", slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf", "beret", "bucket", "clips"] },
+  accessory: { label: "Extras",  icon: "💍", slot: "accessory", subtypes: ["necklace", "earrings", "scarf", "glasses", "belt", "bag", "socks"] },
 };
 const SLOT_ORDER = ["headwear", "top", "dress", "outerwear", "bottom", "shoes", "accessory"];
 const SEASONS = ["all", "spring", "summer", "fall", "winter"];
@@ -25,7 +25,7 @@ const SWATCHES = ["#e57373", "#f06292", "#ba68c8", "#9575cd", "#7986cb", "#64b5f
 const SKINS = ["#ffe0c4", "#f3c9a0", "#e0ac80", "#c68863", "#a06a44", "#7a4a2b"];
 const HAIRS = ["#3b2f2a", "#5b3a29", "#8a5a2b", "#c69a4c", "#e0c08a", "#222222",
   "#7a3b2e", "#b8554a", "#9b8579", "#d98ab0", "#8e7cc3", "#cfcfcf"];
-const HAIR_STYLES = ["long", "wavy", "curtain", "halfup", "bob", "pixie", "bun", "pony",
+const HAIR_STYLES = ["long", "wavy", "curtain", "hime", "wolf", "twintails", "halfup", "bob", "pixie", "bun", "pony",
   "spacebuns", "braids", "curly", "afro", "headscarf",
   "shortmasc", "fade", "quiff", "curlymasc", "manbun", "buzz"];
 const EYES = ["#4a3b42", "#5b3a29", "#3b5a3b", "#3b5a7a", "#6b6b6b"];
@@ -113,6 +113,18 @@ function seedItems() {
     I("Hoop earrings", "accessory", "earrings", "#d4af37", "solid", "all"), I("Brown belt", "accessory", "belt", "#7a4a2b", "solid", "all"),
   ];
 }
+const NEW_PACK = [
+  ["Sailor collar top", "top", "sailor", "#ffffff", "solid", "all"], ["Navy pleated mini", "bottom", "pleated", "#2f3f6f", "plaid", "all"],
+  ["Lilac oversized hoodie", "top", "hoodie", "#b39ddb", "solid", "fall"], ["Wide-leg trousers", "bottom", "wide", "#cbb48f", "solid", "all"],
+  ["Sakura wrap top", "top", "wrap", "#f8bbd0", "floral", "spring"], ["Ruffle blouse", "top", "ruffle", "#fff3e0", "solid", "spring"],
+  ["Strawberry frill dress", "dress", "frilly", "#f8bbd0", "dots", "spring"], ["Denim pinafore", "dress", "pinafore", "#6f8fbd", "solid", "all"],
+  ["Sage kimono jacket", "outerwear", "kimono", "#a7bf94", "floral", "summer"], ["Chunky platforms", "shoes", "platforms", "#222222", "solid", "all"],
+  ["Loafers & socks", "shoes", "loafers", "#3a2a2a", "solid", "all"], ["Red beret", "headwear", "beret", "#c0392b", "solid", "fall"],
+  ["Bucket hat", "headwear", "bucket", "#f3d9a4", "solid", "summer"], ["Bow clips", "headwear", "clips", "#ff8fbf", "solid", "all"],
+  ["Knee socks", "accessory", "socks", "#ffffff", "solid", "all"],
+];
+const packItems = () => NEW_PACK.map(([name, category, subtype, color, pattern, season]) =>
+  ({ id: uid("it"), name, category, subtype, color, pattern, season, status: "clean", favorite: false, timesWorn: 0, lastWorn: null, photo: null, notes: "" }));
 function seedLooks(items) {
   const byName = {}; items.forEach(i => { byName[i.name] = i.id; });
   const L = (name, slots) => ({ id: uid("of"), name, preset: true,
@@ -132,6 +144,11 @@ function seedLooks(items) {
     L("Boss mode", { top: "White blouse", outerwear: "Trench coat", bottom: "Beige trousers", shoes: "Strappy heels" }),
     L("Sporty spice", { top: "Black tank", bottom: "Black leggings", shoes: "White sneakers", headwear: "Pink cap" }),
     L("Gallery girl", { top: "Striped blouse", bottom: "Pleated midi skirt", shoes: "Ballet flats", accessory: "Round glasses" }),
+    L("After school", { top: "Sailor collar top", bottom: "Navy pleated mini", shoes: "Loafers & socks", headwear: "Bow clips" }),
+    L("Harajuku sweet", { dress: "Strawberry frill dress", shoes: "Chunky platforms", accessory: "Knee socks", headwear: "Bow clips" }),
+    L("Street cozy", { top: "Lilac oversized hoodie", bottom: "Wide-leg trousers", shoes: "Chunky platforms", headwear: "Bucket hat" }),
+    L("Tea house", { top: "Sakura wrap top", bottom: "Wide-leg trousers", shoes: "Ballet flats" }),
+    L("Weekend market", { dress: "Denim pinafore", shoes: "Loafers & socks", headwear: "Red beret" }),
   ];
 }
 
@@ -144,7 +161,7 @@ const fx = { equip: false, arrival: null, lastTab: null };   // transient, never
 function freshRel() { return { aff: 0, ch: 0, met: false, known: { vibes: [], dislikes: [], drink: false, tones: [] }, t: {}, places: [] }; }
 
 function defaultState(old) {
-  const items = old && old.items ? old.items : seedItems();
+  const items = old && old.items ? old.items.concat(packItems()) : seedItems().concat(packItems());
   const looks = old && old.savedOutfits ? old.savedOutfits : seedLooks(items);
   const seeds = seedAppearances();
   let npcs;
@@ -181,7 +198,17 @@ function ensureFields(s) {
   if (!s.boutique) s.boutique = { stock: [], sold: [] };
   if (!s.gifted) s.gifted = [];
   if (!s.critters) s.critters = {};
-  if (!s.pos) s.pos = { x: 648, y: 1392 };
+  if (!s.gotPack2 && s.items) {
+    s.gotPack2 = true;
+    if (!s.items.some(i => i.name === "Sailor collar top")) { s.items = packItems().concat(s.items); s._packToast = true; }
+    const by = {}; s.items.forEach(i => { by[i.name] = i.id; });
+    const L = (name, slots) => ({ id: uid("of"), name, preset: true, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, by[v]]).filter(([, v]) => v)) });
+    if (s.looks && !s.looks.some(l => l.name === "After school")) s.looks.push(
+      L("After school", { top: "Sailor collar top", bottom: "Navy pleated mini", shoes: "Loafers & socks", headwear: "Bow clips" }),
+      L("Harajuku sweet", { dress: "Strawberry frill dress", shoes: "Chunky platforms", accessory: "Knee socks", headwear: "Bow clips" }),
+      L("Street cozy", { top: "Lilac oversized hoodie", bottom: "Wide-leg trousers", shoes: "Chunky platforms", headwear: "Bucket hat" }));
+  }
+  if (!s.pos || !s.posV2) { s.pos = { x: 1180, y: 1915 }; s.posV2 = true; }
   if (!s.weather) s.weather = "sun";
   if (!s.mail) s.mail = [];
   if (s.sound == null) s.sound = true;
@@ -1599,18 +1626,8 @@ const WEATHER = {
   snow:   { emoji: "❄️", label: "Snowy" },
   petals: { emoji: "🌸", label: "Petal breeze" },
 };
-const U = 12;                                     // world px per map unit (map is 100 × 125)
-const WORLD = { w: 100 * U, h: 125 * U };
-const wp = (xPct, yPct) => ({ x: xPct * U, y: yPct * 1.25 * U });
-const doorPos = k => {
-  const p = Town.PLACES[k];
-  if (p.kind === "spot") return wp(p.x, p.y + 6);
-  return { x: p.x * U, y: (p.y + 7) * 1.25 * U + 30 };
-};
-const TREE_POS = [[4, 8], [10, 4], [30, 6], [70, 5], [92, 6], [97, 16], [3, 30], [4, 50], [33, 58], [3, 72], [6, 98], [10, 106], [40, 110],
-  [94, 104], [97, 80], [66, 98], [92, 92], [30, 88], [64, 64], [36, 40], [93, 52]];
-const LAMPS = [[43, 52], [57, 52], [36, 68], [64, 68], [50, 32], [26, 92], [74, 92], [50, 100]];
-const RIVER = [[104, 52], [99, 55], [95, 60], [94, 66], [92, 72], [89, 77], [86, 82], [84, 86]];
+const WORLD = { w: TownMap.W, h: TownMap.H };
+const doorPos = k => { const p = TownMap.PLACES[k]; return { x: p.door.x, y: p.door.y + (p.kind === "spot" ? 0 : 34) }; };
 const timeOfDay = () => { const h = new Date().getHours(); return h >= 20 || h < 6 ? "night" : h >= 17 ? "dusk" : h < 8 ? "morning" : "day"; };
 const clockStr = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const currentTopVibe = () => { const sh = Style.vibeShares(Style.outfitVibes(state.outfit, itemsMap())); return sh.length ? sh[0][0] : null; };
@@ -1644,64 +1661,71 @@ function npcMark(id) {
 }
 function mountTown() {
   const root = document.getElementById("ow-root"); if (!root || !window.OpenWorld) return;
-  const map = itemsMap(), P = Town.PLACES, lvl = state.house.level;
+  const map = itemsMap(), P = Town.PLACES, TP = TownMap.PLACES, lvl = state.house.level;
   const statics = [];
+  const shopLook = {
+    boutique: { color: "#ffd6e8", roof: "#ff5fa2", awning: "#ff8fbf", sign: P.boutique.label, emoji: "👗", winA: "👚", winB: "👠", door: "#ff8fbf" },
+    cafe: { color: "#ffe9cf", roof: "#a8683e", awning: "#7ed6a0", sign: P.cafe.label, emoji: "☕", winA: "🥐", winB: "🍰", door: "#7a4a2b" },
+    hall: { color: "#dff3ea", roof: "#3f9f7c", sign: P.hall.label, emoji: "🏛️", floors: 2, style: "hall", door: "#3f7f62" },
+    nest: { color: "#e3ecff", roof: "#5b7cf0", awning: "#6c8cff", sign: P.nest.label, emoji: "🛋️", winA: "🛋️", winB: "🪴", floors: 1, door: "#5b7cf0" },
+  };
   ["boutique", "cafe", "hall", "nest", "home"].forEach(k => {
-    const p = P[k], w = k === "home" ? 252 : 276, h = w * .92, x = p.x * U, y = (p.y + 7) * 1.25 * U;
-    const label = k === "home" ? `${Town.HOUSE[lvl].emoji} ${esc(homeName(lvl))}` : `${p.emoji} ${p.label}`;
+    const d = TP[k].door, home = k === "home";
+    const w = home ? 250 : 270, h = w * (home ? 270 / 248 : 284 / 256);
     const inCafe = state.present.filter(id => state.spots[id] === "cafe").length;
     const badge = k === "cafe" && inCafe ? `<span class="tbadge">${inCafe} inside</span>` : k === "hall" && canUpgrade() ? `<span class="tbadge hot">⬆︎ upgrade!</span>` : "";
-    statics.push({ id: "b-" + k, x, y, w, h, cls: "bld", html: `${k === "home" ? homeSVG(lvl) : buildingSVG(p, k)}<span class="blabel">${label}</span>${badge}`,
-      collider: { x: x - w * .42, y: y - h * .62, w: w * .84, h: h * .62 - 12 }, door: doorPos(k), reach: 58,
-      prompt: k === "home" ? "🚪 Go inside" : `🚪 Enter ${p.label}`, onEnter: () => enterPlace(k) });
+    const label = home ? `${Town.HOUSE[lvl].emoji} ${esc(homeName(lvl))}` : `${P[k].emoji} ${P[k].label}`;
+    statics.push({ id: "b-" + k, x: d.x, y: d.y + 8, w, h, cls: "bld", html: `${home ? TownMap.tentHome(lvl) : TownMap.shop(shopLook[k])}${home ? `<span class="blabel">${label}</span>` : ""}${badge}`,
+      collider: { x: d.x - w * .45, y: d.y - h * .5, w: w * .9, h: h * .5 - 4 }, door: doorPos(k), reach: 58,
+      prompt: home ? "🚪 Go inside" : `🚪 Enter ${P[k].label}`, onEnter: () => enterPlace(k) });
   });
-  TREE_POS.forEach(([tx, ty], i) => {
-    const s = .8 + (i % 3) * .15, w = 120 * s, h = w * 1.25, x = tx * U, y = (ty + 6.5 * s) * U;
-    statics.push({ id: "t" + i, x, y, w, h, cls: "tree", html: treeSVG(i), collider: { cx: x, cy: y - 8, r: 10 * s } });
+  TownMap.HOUSES.forEach(hs => {
+    const n = npcById(hs.owner); const fr = window.I18N && I18N.lang === "fr";
+    const name = n ? (fr ? `Chez ${n.name}` : `${n.name}'s house`) : "";
+    statics.push({ id: hs.id, x: hs.x, y: hs.y + 8, w: 240, h: 240 * 270 / 248, cls: "bld", html: TownMap.house({ ...hs, name: esc(name) }),
+      collider: { x: hs.x - 110, y: hs.y - 130, w: 220, h: 126 }, reach: 60, door: { x: hs.x, y: hs.y + 40 },
+      prompt: n ? `🔔 ${esc(n.name)}` : "🔔", onTap: () => knockDoor(hs.owner) });
   });
-  LAMPS.forEach(([lx, ly], i) => statics.push({ id: "l" + i, x: lx * U, y: ly * 1.25 * U, w: 30, h: 96, cls: "lamp", html: lampSVG(), collider: { cx: lx * U, cy: ly * 1.25 * U - 4, r: 5 } }));
+  TownMap.props().forEach(pr => statics.push({ ...pr, cls: pr.cls || "prop" }));
+  statics.push({ id: "fountain", x: 730, y: 940, w: 200, h: 170, cls: "prop", html: TownMap.fountain() });
   const hd = doorPos("home");
-  statics.push({ id: "mailbox", x: hd.x + 128, y: hd.y - 6, w: 46, h: 70, cls: "mailbox", html: mailboxSVG(unread() > 0), reach: 60,
-    collider: { cx: hd.x + 128, cy: hd.y - 10, r: 9 }, prompt: `📬 Mailbox${unread() ? ` (${unread()})` : ""}`, onTap: openMail });
-  statics.push({ id: "board", x: 33 * U, y: 41 * 1.25 * U, w: 86, h: 84, cls: "board", html: boardSVG(), reach: 64,
-    collider: { x: 33 * U - 34, y: 41 * 1.25 * U - 16, w: 68, h: 12 }, prompt: "📋 Notice board", onTap: openTasks });
-  const st = wp(54, 92.4);
-  statics.push({ id: "station", x: st.x, y: st.y, w: 1, h: 1, cls: "ghost", html: "", reach: 80, prompt: "🚉 Station",
+  statics.push({ id: "mailbox", x: hd.x + 110, y: hd.y - 12, w: 46, h: 70, cls: "mailbox", html: mailboxSVG(unread() > 0), reach: 60,
+    collider: { cx: hd.x + 110, cy: hd.y - 16, r: 9 }, prompt: `📬 Mailbox${unread() ? ` (${unread()})` : ""}`, onTap: openMail });
+  statics.push({ id: "board", x: 560, y: 690, w: 86, h: 84, cls: "board", html: boardSVG(), reach: 64,
+    collider: { x: 526, y: 674, w: 68, h: 12 }, prompt: "📋 Notice board", onTap: openTasks });
+  const stn = TP.station.door;
+  statics.push({ id: "station", x: stn.x, y: stn.y, w: 1, h: 1, cls: "ghost", html: "", reach: 90, prompt: "🚉 Station",
     onTap: () => { toast("🚉 The little train toots hello. Next stop: anywhere."); markVisit("station"); } });
 
-  const colliders = [
-    { cx: 50 * U, cy: 47 * 1.25 * U, r: 56 },                                   // fountain
-    { cx: 82 * U, cy: 92 * U, r: 76, sx: 1.55 },                                // pond
-    ...RIVER.map(([rx, ry]) => ({ cx: rx * U, cy: ry * U, r: 34 })),
-  ];
-
   const actors = [];
-  const roam = ["plaza", "park", "cafe", "boutique", "hall", "nest", "station"].map(k => { const d = doorPos(k); return { x: d.x + (Math.random() * 60 - 30), y: d.y + 30 }; });
+  const roam = TownMap.ROAM.map(([x, y]) => ({ x, y }));
   state.present.forEach(id => {
     const sp = state.spots[id], n = npcById(id);
     if (!n || id === state.daily.follower || !["plaza", "park", "stroll"].includes(sp)) return;
     const atSpot = state.present.filter(x => state.spots[x] === sp);
     const i = atSpot.indexOf(id);
-    const pos = sp === "stroll" ? pick(roam) : (() => { const [x, y] = Town.SPOTS[sp][i % Town.SPOTS[sp].length]; return wp(x, y); })();
+    const pos = sp === "stroll" ? pick(roam) : (() => { const [x, y] = TownMap.SPOTS[sp][i % TownMap.SPOTS[sp].length]; return { x, y }; })();
     const imp = state.impressions[id], t = rel(id).t;
     actors.push({ id, kind: "npc", x: pos.x, y: pos.y, color: n.color, name: npcMark(id) + esc(n.name),
       html: Avatar.renderAvatar(n, state.npcLooks[id], map, { flat: true, mood: t.talk ? "happy" : imp ? imp.mood : "neutral", drink: state.npcDrinks[id] }),
-      wander: sp === "stroll" ? { points: roam } : { x: pos.x, y: pos.y, r: 70 }, speed: sp === "stroll" ? 62 : 44,
+      wander: sp === "stroll" ? { points: roam } : { x: pos.x, y: pos.y, r: 80 }, speed: sp === "stroll" ? 66 : 44,
       prompt: `💬 ${esc(n.name)}`, onTap: () => openNpcSheet(id) });
   });
-  const mz = wp(62, 22);
-  actors.push({ id: "mayor", kind: "mayor", x: mz.x, y: mz.y, color: Town.MAYOR.color, name: "Mayor Odile",
+  actors.push({ id: "mayor", kind: "mayor", x: 980, y: 455, color: Town.MAYOR.color, name: esc(Town.MAYOR.model.name),
     html: Avatar.renderAvatar(Town.MAYOR.model, Town.MAYOR.look, Town.MAYOR.items, { flat: true, mood: "happy" }),
-    wander: { x: mz.x, y: mz.y, r: 40 }, speed: 30, prompt: "💬 Mayor Odile", onTap: openHall });
-  Object.entries(state.daily.mascots || {}).forEach(([k, [x, y]]) => {
-    const p = wp(x, y), m = Mascots.MASCOTS[k];
-    actors.push({ id: "c-" + k, kind: "critter", cls: "critter-a", x: p.x, y: p.y, color: m.color, name: (state.daily.pats.includes(k) ? "💛 " : "") + m.name,
-      html: Mascots.svg(k), wander: { x: p.x, y: p.y, r: 60 }, speed: k === "pebble" ? 6 : k === "chamomile" ? 10 : 26,
+    wander: { x: 980, y: 455, r: 50 }, speed: 30, prompt: `💬 ${esc(Town.MAYOR.model.name)}`, onTap: openHall });
+  const hangs = TownMap.MASCOT_HANGS;
+  Object.keys(state.daily.mascots || {}).forEach((k, i) => {
+    const [x, y] = hangs[(Mascots.keys.indexOf(k) * 2 + state.day) % hangs.length], m = Mascots.MASCOTS[k];
+    actors.push({ id: "c-" + k, kind: "critter", cls: "critter-a", x, y, color: m.color, name: (state.daily.pats.includes(k) ? "💛 " : "") + m.name,
+      html: Mascots.svg(k), wander: { x, y, r: 60 }, speed: k === "pebble" ? 6 : k === "chamomile" ? 10 : 26,
       prompt: `👋 ${m.name}`, onTap: () => openMascot(k) });
   });
+  TownMap.CARS.forEach(c => actors.push({ id: c.id, kind: "car", cls: "car-a", x: c.path[0][0] + Math.random() * 1600, y: c.path[0][1], keepPos: true,
+    html: TownMap.carSVG(c.color), wander: { path: c.path }, speed: c.speed, name: "" }));
   const fid = state.daily.follower, fn = fid && npcById(fid);
   OpenWorld.mount(root, {
-    size: WORLD, groundHTML: mapSVG({ trees: false }), statics, colliders, actors,
+    size: WORLD, groundHTML: TownMap.ground(state.weather), statics, colliders: TownMap.COLLIDERS, actors,
     player: { x: state.pos.x, y: state.pos.y, name: esc(state.player.name), html: Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" }) },
     follower: fn ? { id: fid, name: esc(fn.name), color: fn.color, prompt: `💬 ${esc(fn.name)}`,
       html: Avatar.renderAvatar(fn, state.npcLooks[fid], map, { flat: true, mood: "happy", drink: state.npcDrinks[fid] }) } : null,
@@ -1709,11 +1733,19 @@ function mountTown() {
     light: timeOfDay(), weather: state.weather,
     onMove: (x, y) => {
       state.pos = { x, y };
-      if (Math.hypot(x - 50 * U, y - 47 * 1.25 * U) < 170) markVisit("plaza");
-      if (Math.hypot(x - 80 * U, y - 90 * U) < 230) markVisit("park");
+      ["plaza", "park"].forEach(k => { const c = TP[k].c; if (Math.hypot(x - c.x, y - c.y) < TP[k].r) markVisit(k); });
     },
   });
   startChatter();
+}
+function knockDoor(owner) {
+  const n = npcById(owner); if (!n) return;
+  if (window.Sfx) Sfx.play("door");
+  const here = state.present.includes(owner);
+  const fr = window.I18N && I18N.lang === "fr";
+  const where = { cafe: fr ? "au café" : "at the café", plaza: fr ? "sur la place" : "at the plaza", park: fr ? "au parc" : "in the park", stroll: fr ? "en balade en ville" : "out walking around town" }[state.spots[owner]];
+  toast(here ? (fr ? `🔔 Personne ne répond… ${n.name} est ${where}.` : `🔔 Nobody answers… ${n.name} is ${where}.`)
+    : (fr ? `🔔 ${n.name} crie depuis la fenêtre : « Pas aujourd'hui, je suis occupé·e ! »` : `🔔 ${n.name} calls from the window: “Not today, I'm busy!”`));
 }
 function markVisit(k) {
   if (state.daily.visited.includes(k)) return;
@@ -1949,7 +1981,9 @@ function patMascot(k) {
  * =================================================================== */
 function furniIcon(fid) {
   const f = Town.FURNI[fid]; if (!f) return "";
-  return f.svg ? Mascots.svg(f.svg) : `<span class="fe">${f.e}</span>`;
+  if (f.svg) return Mascots.svg(f.svg);
+  if (window.Furniture && Furniture.has(fid)) return Furniture.draw(fid);
+  return `<span class="fe">${f.e}</span>`;
 }
 function canUpgrade() { const n = Town.HOUSE[state.house.level + 1]; return n && state.petals >= n.cost; }
 function homeView() {
@@ -1961,9 +1995,13 @@ function homeView() {
     return `<button class="wslot ${f ? "full" : ""}" data-act="cell" data-cell="${c}" ${!decor && !f ? "tabindex=-1" : ""}>${f ? furniIcon(f) : ""}</button>`;
   }).join("");
   const floor = [];
+  const wideOf = f => (window.Furniture && Furniture.WIDE[f]) || 1;
   for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
     const id = `f:${r}:${c}`, f = at[id];
-    floor.push(`<button class="fcell ${f ? "full" : ""}" data-act="cell" data-cell="${id}">${f ? furniIcon(f) : ""}</button>`);
+    const prev = at[`f:${r}:${c - 1}`];
+    if (prev && wideOf(prev) === 2) continue;                       // covered by a wide piece to the left
+    const span = f && wideOf(f) === 2 ? 2 : 1;
+    floor.push(`<button class="fcell ${f ? "full" : ""} ${span === 2 ? "wide" : ""}" style="${span === 2 ? "grid-column: span 2" : ""}" data-act="cell" data-cell="${id}">${f ? furniIcon(f) : ""}</button>`);
   }
   const inv = Object.entries(H.inv).filter(([, n]) => n > 0);
   const tray = decor ? `<div class="tray">
@@ -2031,6 +2069,15 @@ function clickCell(cell) {
   if (!fx.sel) return toast("Pick something from your storage first 👇");
   const F = Town.FURNI[fx.sel];
   if (!!F.w !== cell.startsWith("w:")) return toast(F.w ? "That one goes on the wall 🖼️" : "That one goes on the floor 🪴");
+  if (window.Furniture && Furniture.WIDE[fx.sel] === 2) {
+    const [, r, c] = cell.split(":").map(Number), L = Town.HOUSE[H.level];
+    const right = `f:${r}:${c + 1}`, left = H.placed.find(p => p.at === `f:${r}:${c - 1}` && Furniture.WIDE[p.fid] === 2);
+    if (c + 1 >= L.cols || H.placed.some(p => p.at === right) || left) return toast("Not enough room — that one needs two tiles side by side ↔️");
+  }
+  if (cell.startsWith("f:")) {
+    const [, r, c] = cell.split(":").map(Number);
+    if (H.placed.some(p => p.at === `f:${r}:${c - 1}` && window.Furniture && Furniture.WIDE[p.fid] === 2)) return toast("Something big is already there ↔️");
+  }
   H.placed.push({ fid: fx.sel, at: cell });
   H.inv[fx.sel] -= 1; if (H.inv[fx.sel] <= 0) { delete H.inv[fx.sel]; fx.sel = null; }
   state.daily.placedToday += 1;
@@ -2193,7 +2240,7 @@ function runIntro() {
       },
     },
     onDone: () => {
-      state.introDone = true; state.pos = { x: 648, y: 1392 };
+      state.introDone = true; state.pos = { x: 1180, y: 1915 };
       if (!state.introPaid) { state.introPaid = true; state.petals += 150; }
       state.tab = "town"; save();
       setTimeout(() => toast("🌸 +150 petals from the Mayor! Drag to walk, tap to go somewhere."), 500);
@@ -2305,4 +2352,5 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 load();
 if (window.I18N) I18N.start();
 render();
+if (state._packToast) { delete state._packToast; save(); setTimeout(() => toast("📦 A parcel from Petal & Thread! 15 new pieces are in your closet."), 1200); }
 window._jc = { get state() { return state; }, save, render, reset: () => { localStorage.removeItem(STORE_KEY); location.reload(); } };

@@ -118,7 +118,15 @@
     "Black leather jacket": "Veste en cuir noire", "Pink cardigan": "Gilet rose", "White sneakers": "Baskets blanches", "Ankle boots": "Bottines",
     "Combat boots": "Rangers", "Strappy heels": "Talons à brides", "Tan sandals": "Sandales camel", "Ballet flats": "Ballerines", "Wool beanie": "Bonnet en laine",
     "Sun hat": "Chapeau de soleil", "Pink cap": "Casquette rose", "Bow headband": "Serre-tête à nœud", "Gold necklace": "Collier doré", "Tote bag": "Tote bag",
-    "Round glasses": "Lunettes rondes", "Silk scarf": "Foulard en soie", "Hoop earrings": "Créoles", "Brown belt": "Ceinture marron",
+    "Round glasses": "Lunettes rondes", "Sailor collar top": "Haut col marin", "Navy pleated mini": "Mini plissée marine",
+    "Lilac oversized hoodie": "Sweat oversize lilas", "Wide-leg trousers": "Pantalon large", "Sakura wrap top": "Haut portefeuille sakura",
+    "Ruffle blouse": "Blouse à volants", "Strawberry frill dress": "Robe à volants fraise", "Denim pinafore": "Robe tablier en jean",
+    "Sage kimono jacket": "Veste kimono sauge", "Chunky platforms": "Plateformes", "Loafers & socks": "Mocassins et chaussettes",
+    "Red beret": "Béret rouge", "Bucket hat": "Bob", "Bow clips": "Barrettes nœud", "Knee socks": "Chaussettes hautes",
+    "After school": "Après les cours", "Harajuku sweet": "Harajuku sucré", "Street cozy": "Street cosy", "Tea house": "Salon de thé", "Weekend market": "Marché du week-end",
+    "sailor": "col marin", "hoodie": "sweat", "wrap": "portefeuille", "ruffle": "volants", "pleated": "plissée", "wide": "large", "frilly": "à volants",
+    "pinafore": "robe tablier", "kimono": "kimono", "platforms": "plateformes", "loafers": "mocassins", "beret": "béret", "bucket": "bob", "clips": "barrettes", "socks": "chaussettes",
+    "hime": "princesse", "wolf": "wolf cut", "twintails": "couettes", "Silk scarf": "Foulard en soie", "Hoop earrings": "Créoles", "Brown belt": "Ceinture marron",
   });
 
   /* patterns for text with names/numbers in it ($1… get translated too) */
@@ -203,6 +211,13 @@
     [/^🎁 (.+) sent to your home storage!$/, "🎁 $1 → envoyé dans ton stock maison !"],
     [/^(.+) gave you a plush of itself! 🧸$/, "$1 t'a offert sa peluche ! 🧸"],
     [/^Tap the floor to walk there[\s\S]*Then hit$/, "Touche le sol pour y marcher (très Sims), ou utilise le pad / les flèches / ZQSD. Puis appuie sur"],
+    [/^📦 A parcel from Petal & Thread! (\d+) new pieces are in your closet\.$/, "📦 Un colis de Pétale & Fil ! $1 nouvelles pièces dans ton dressing."],
+    [/^Not enough room — that one needs two tiles side by side ↔️$/, "Pas assez de place — il faut deux cases côte à côte ↔️"],
+    [/^Something big is already there ↔️$/, "Il y a déjà un gros meuble ici ↔️"],
+    [/^That one goes on the wall 🖼️$/, "Celui-là va au mur 🖼️"], [/^That one goes on the floor 🪴$/, "Celui-là va au sol 🪴"],
+    [/^Pick something from your storage first 👇$/, "Choisis d'abord un objet dans ton stock 👇"],
+    [/^🔔 (.+)$/, (m, a) => "🔔 " + a],
+    [/^(.+)'s house$/, "Chez $1"],
     [/^(.+) with (.+)$/, (m, a, b) => `${tr(a)} avec ${b}`],
   ];
   function tr(s) {

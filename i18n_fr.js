@@ -430,7 +430,10 @@
     bouquet: "Bouquet", tv: "Télé rétro", guitar: "Guitare", piano: "Clavier", teddy: "Ours en peluche", candles: "Bougies", books: "Pile de livres",
     lamp: "Lanterne en papier", cake: "Présentoir à gâteau", tub: "Baignoire à pattes", disco: "Boule disco", tree: "Petit sapin", computer: "Ordinateur",
     basket: "Panier à linge", globe: "Globe", gift: "Boîte cadeau", painting: "Tableau encadré", mirror: "Miroir mural", clock: "Horloge", window: "Fenêtre",
-    star: "Étoile lumineuse", plush_toffu: "Peluche Toffu", plush_pebble: "Peluche Pebble", plush_chamomile: "Peluche Chamomile", plush_lumi: "Peluche Lumi",
+    star: "Étoile lumineuse", armchair: "Fauteuil", table: "Table à manger", coffee: "Table basse", desk: "Bureau", bookshelf: "Bibliothèque",
+    dresser: "Coiffeuse", nightstand: "Table de chevet", lampfloor: "Lampadaire", fridge: "Frigo rétro", stove: "Cuisinière mignonne", counter: "Plan de travail",
+    aquarium: "Aquarium", record: "Tourne-disque", beanbag: "Pouf poire", catbed: "Chat dans son panier", easel: "Chevalet", rug: "Tapis rond",
+    shelf: "Étagère murale", neon: "Cœur néon", poster: "Affiche de concert", fairy: "Guirlande lumineuse", plush_toffu: "Peluche Toffu", plush_pebble: "Peluche Pebble", plush_chamomile: "Peluche Chamomile", plush_lumi: "Peluche Lumi",
     g_m1: "Le portrait de toi par Mara", g_m2: "Le kit de couture de Yuki", g_m3: "La radio d'Aïsha", g_m4: "La médaille de Lena", g_m5: "La machine à espresso de Théo",
   };
   const WALLS = { cream: "Crème", stripes: "Rayures bonbon", gingham: "Vichy menthe", stars: "Étoiles lilas", hearts: "Cœurs pêche", night: "Ciel de nuit" };
@@ -438,7 +441,9 @@
   const BOUTIQUE = ["Sweat lavande", "Blouse cerise", "T-shirt soleil", "Débardeur rayé", "Caraco satiné", "Pull forêt", "Pantalon cargo", "Jupe de tennis",
     "Jupe vichy", "Pattes d'eph noires", "Cycliste", "Robe longue beurre", "Robe de soirée velours", "Robe nuisette menthe", "Doudoune", "Gilet crème",
     "Trench rose", "Bottes plateformes", "Talons pailletés", "Sandales en plastique", "Bonnet fraise", "Serre-tête marguerites", "Chapeau de paille",
-    "Collier de perles", "Lunettes cœur", "Mini sac"];
+    "Collier de perles", "Lunettes cœur", "Mini sac", "Haut marin menthe", "Mini plissée noire", "Sweat nuage", "Haut portefeuille indigo",
+    "Robe à volants lavande", "Robe tablier à carreaux", "Veste kimono marine", "Plateformes blanches", "Pantalon large crème", "Béret noir",
+    "Barrettes étoiles", "Chaussettes hautes lilas", "Blouse à volants en dentelle", "Mocassins marron"];
 
   /* ---------------- mascots ---------------- */
   const MASCOTS = {
