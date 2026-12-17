@@ -24,6 +24,7 @@
   const PARK = { x: 1140, y: 610, w: 520, h: 560, cx: 1410, cy: 900 };
   const HOMELOT = { x: 40, y: 620, w: 430, h: 540 };
   const LAKE = { cx: 1990, cy: 850, rx: 215, ry: 140, pier: [1960, 2020], pierTip: 900 };
+  const PLAYGROUND = { x: 2660, y: 720 };
   const GARDEN = { x: 40, y: 1840, w: 450, h: 90 };
 
   const PLACES = {
@@ -119,6 +120,8 @@
     const east = `<rect x="2380" y="620" width="560" height="540" rx="30" fill="url(#lawn)"/>
       <rect x="2380" y="1310" width="800" height="360" rx="24" fill="url(#lawn)" opacity=".9"/>
       <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="22" fill="#e9dcc3" stroke="#cdb99a" stroke-width="4" stroke-dasharray="16 10"/>
+      <ellipse cx="2660" cy="770" rx="210" ry="95" fill="#f1dfb4" stroke="#d9c08a" stroke-width="4"/>
+      <ellipse cx="2660" cy="766" rx="198" ry="85" fill="#f7e9c6"/>
       <path d="M2400,890 C2560,840 2760,960 2930,880" stroke="#e8d9b5" stroke-width="30" fill="none" stroke-linecap="round"/>
       <path d="M2400,890 C2560,840 2760,960 2930,880" stroke="url(#gravel)" stroke-width="24" fill="none" stroke-linecap="round"/>`;
     // community garden
@@ -170,7 +173,31 @@
   const svg = (vb, inner) => `<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
   const shadow = (cx, cy, rx, ry = 10, o = .22) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2b4a22" opacity="${o}"/>`;
 
+  const swing = () => svg("0 0 130 120", `${shadow(65, 114, 56, 5)}<path d="M14,112 L30,12 L100,12 L116,112" fill="none" stroke="#e85a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50,14 L48,78 M68,14 L70,78" stroke="#4a4a5a" stroke-width="2.4"/><rect x="42" y="76" width="34" height="8" rx="3" fill="#ffd34f" ${st(2.4)}/>`);
+  const slide = () => svg("0 0 150 130", `${shadow(75, 124, 64, 5)}<path d="M24,120 L24,30 M50,120 L50,30" stroke="#6c8cff" stroke-width="7" stroke-linecap="round"/>
+    ${[50, 70, 90, 108].map(y => `<path d="M24,${y} L50,${y}" stroke="#6c8cff" stroke-width="5"/>`).join("")}
+    <rect x="16" y="20" width="44" height="16" rx="5" fill="#ffd34f" ${st(3)}/><path d="M56,26 C90,30 100,100 140,112 L140,122 C96,116 84,50 56,42 Z" fill="#ff8fbf" ${st(3)}/>`);
+  const sandbox = () => svg("0 0 120 70", `<rect x="6" y="14" width="108" height="50" rx="10" fill="#f1d089" ${st(3)}/><rect x="6" y="14" width="108" height="10" rx="5" fill="#c08b5a" ${st(2.5)}/>
+    <path d="M30,48 L42,30 L54,48 Z" fill="#e6bd6a" ${st(2)}/><rect x="70" y="36" width="14" height="14" rx="3" fill="#ff6b6b" ${st(2)}/><circle cx="96" cy="46" r="6" fill="#6c8cff" ${st(2)}/>`);
+  const bush = (c = "#ff8fbf") => svg("0 0 70 50", `${shadow(35, 46, 28, 4)}<circle cx="22" cy="30" r="16" fill="#4f9e5a" ${st(2.5)}/><circle cx="46" cy="30" r="17" fill="#5fae6a" ${st(2.5)}/><circle cx="34" cy="20" r="15" fill="#6fbf73" ${st(2.5)}/>
+    ${[[20, 26], [34, 14], [48, 26], [30, 32], [42, 18]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.3" fill="#fff6c8"/>`).join("")}`);
+  const reeds = () => svg("0 0 50 60", `${[10, 20, 30, 40].map((x, i) => `<path d="M${x},58 q${i % 2 ? 4 : -4},-26 0,-${40 + i * 4}" stroke="#4f8f4a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="${x + (i % 2 ? 1 : -1)}" cy="${20 - i * 3}" rx="3" ry="8" fill="#8a5d3e"/>`).join("")}`);
+  const rock = () => svg("0 0 50 34", `${shadow(25, 31, 20, 3)}<path d="M6,28 L10,12 L24,4 L40,10 L46,28 Z" fill="#b9b4bd" ${st(2.5)}/><path d="M12,14 L24,8 L22,20 Z" fill="#d6d2da"/>`);
+  const gazebo = () => svg("0 0 200 190", `${shadow(100, 182, 84, 8)}<ellipse cx="100" cy="168" rx="84" ry="16" fill="#e9dcc3" ${st(3)}/>
+    ${[30, 76, 124, 170].map(x => `<rect x="${x - 4}" y="70" width="8" height="100" fill="#fff" ${st(2.5)}/>`).join("")}
+    <path d="M26,150 L174,150" stroke="#fff" stroke-width="6"/><path d="M26,150 L174,150" stroke="${O}" stroke-width="1.5"/>
+    <path d="M10,76 L100,10 L190,76 Z" fill="#ff8fbf" ${st(3)}/><path d="M100,10 L70,76 L130,76 Z" fill="#ffb3d6"/><circle cx="100" cy="10" r="6" fill="#ffd34f" ${st(2)}/>
+    ${[40, 70, 100, 130, 160].map((x, i) => `<path d="M${x - 12},78 L${x},94 L${x + 12},78 Z" fill="${["#ffd34f", "#6c8cff", "#7ed6a0"][i % 3]}" ${st(1.6)}/>`).join("")}`);
+  const willow = (s = 1) => svg("0 0 150 180", `${shadow(75, 172, 50)}<path d="M68,170 L70,90 L82,90 L84,170 Z" fill="#7a5a40" ${st(2.5)}/>
+    <ellipse cx="75" cy="66" rx="62" ry="50" fill="#7fbf6a" ${st(3)}/>
+    ${[18, 34, 50, 66, 84, 100, 116, 132].map((x, i) => `<path d="M${x},${70 + (i % 2) * 8} q${i % 2 ? 5 : -5},30 0,${54 + (i % 3) * 8}" stroke="#5a9e50" stroke-width="7" fill="none" stroke-linecap="round"/>`).join("")}
+    <circle cx="56" cy="46" r="22" fill="#9bd487"/>`);
+  const birch = () => svg("0 0 110 180", `${shadow(55, 172, 34)}<rect x="50" y="70" width="11" height="100" rx="4" fill="#f4f0ea" ${st(2.5)}/>${[90, 112, 136, 154].map(y => `<path d="M50,${y} l7,0" stroke="${O}" stroke-width="2"/>`).join("")}
+    <ellipse cx="55" cy="52" rx="40" ry="46" fill="#b7dc7a" ${st(3)}/><ellipse cx="42" cy="40" rx="18" ry="22" fill="#d2ec9a"/>`);
   function tree(kind = "round", s = 1) {
+    if (kind === "willow") return willow(s);
+    if (kind === "birch") return birch();
     if (kind === "pine")
       return svg("0 0 120 170", `${shadow(60, 162, 42)}<rect x="54" y="120" width="12" height="40" rx="4" fill="#8a5d3e"/>
         <path d="M60,6 L104,80 L82,80 L112,130 L8,130 L38,80 L16,80 Z" fill="#3f8f5a" ${st(3)}/>
@@ -362,7 +389,20 @@
     [[2400, 605], [2700, 605], [3000, 605], [2400, 1325], [2700, 1325], [3000, 1325], [2420, 1835], [2700, 1835], [3000, 1835]]
       .forEach(([x, y], i) => add("dlamp" + i, x, y, 40, 140, lamp(), circ(x, y - 4, 6), { cls: "lamp" }));
     add("dbench1", 2650, 960, 120, 70, bench("#ff8fbf"), rect(2596, 940, 108, 18));
-    add("dbench2", 2820, 860, 120, 70, bench(), rect(2766, 840, 108, 18));
+    // playground
+    const pg = PLAYGROUND;
+    add("swing", pg.x - 120, pg.y + 70, 130, 120, swing(), rect(pg.x - 170, pg.y + 56, 100, 12));
+    add("slide", pg.x + 110, pg.y + 70, 150, 130, slide(), rect(pg.x + 50, pg.y + 56, 60, 12));
+    add("sandbox", pg.x, pg.y + 110, 120, 70, sandbox(), null, { cls: "flat" });
+    add("gazebo", 2840, 930, 200, 190, gazebo(), rect(2760, 900, 160, 20));
+    // richer planting everywhere
+    [[1175, 905, "willow"], [1645, 1010, "willow"], [1790, 960, "willow"], [2190, 960, "willow"], [120, 1330, "birch"], [880, 1330, "birch"], [1700, 1330, "birch"], [2420, 720, "willow"]]
+      .forEach(([x, y, k], i) => add("vtree" + i, x, y, 150, 180, tree(k), circ(x, y - 8, 14)));
+    [[560, 1120, "#ff8fbf"], [900, 1120, "#ffd34f"], [560, 650, "#c9b4ff"], [1160, 1150, "#ff8fbf"], [1640, 640, "#ffd34f"], [1750, 1140, "#c9b4ff"], [2210, 640, "#ff8fbf"], [2400, 640, "#ffd34f"], [2920, 640, "#c9b4ff"],
+      [2400, 1140, "#ff8fbf"], [60, 640, "#ffd34f"], [450, 1140, "#c9b4ff"], [2400, 1660, "#ff8fbf"], [3170, 1340, "#ffd34f"], [1160, 640, "#c9b4ff"], [680, 1340, "#ff8fbf"], [1450, 1340, "#ffd34f"]]
+      .forEach(([x, y, c], i) => add("bush" + i, x, y, 70, 50, bush(c), circ(x, y - 6, 16)));
+    [[1290, 960], [1530, 960], [1560, 850], [1800, 900], [2180, 900], [2150, 770], [1830, 770]].forEach(([x, y], i) => add("reed" + i, x, y, 50, 60, reeds(), null));
+    [[1262, 880], [1880, 990], [2110, 985], [330, 1000]].forEach(([x, y], i) => add("rock" + i, x, y, 50, 34, rock(), circ(x, y - 6, 12)));
     add("sign4", 2380, 1195, 120, 110, signpost("Lumi Lane"), circ(2380, 1191, 6));
     return P;
   }
@@ -397,5 +437,5 @@
       <defs><radialGradient id="fw"><stop offset="0" stop-color="#cdf1ff"/><stop offset="1" stop-color="#7fc8ea"/></radialGradient></defs>`);
   }
 
-  window.TownMap = { TERRACE, LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
+  window.TownMap = { PLAYGROUND, TERRACE, LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
 })();

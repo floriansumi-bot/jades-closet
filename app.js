@@ -322,6 +322,7 @@ function startDay() {
   state.visited = false;
   deliverMail();
   if (window.Pets) Pets.newDay();
+  if (window.Routine) Routine.newDay();
 }
 
 function assignDaily() {
@@ -440,6 +441,7 @@ function computeImpressions() {
       if (topVibe && (n.likes[topVibe] || 0) < 0 && bucket === "meh" && !r.known.dislikes.includes(topVibe)) r.known.dislikes.push(topVibe);
     }
     if (r.aff < -30) { line = Life.coldHello(); mood = "meh"; d = Math.min(d, 1); }
+    else if (window.Routine && Routine.off(id)) { line = Routine.offHello(); mood = "sad"; d = Math.min(d, 1); }
     if (d < 0 && r.aff >= 0) d = Math.max(d, -r.aff);          // a bad outfit alone never makes enemies
     if (!r.met) { r.met = true; }
     const g = gain(id, d);
@@ -859,10 +861,12 @@ function doTalk(id) {
       } });
   } else {
     const lv = levelOf(r.aff);
-    const greet = r.aff < -20 ? Life.coldGreet() : pick(Social.GREET[lv]).replace(/\{name\}/g, n.name);
+    const isOff = Routine.off(id);
+    const greet = r.aff < -20 ? Life.coldGreet() : isOff ? Routine.offHello() : rng() < .5 ? Routine.opener() : pick(Social.GREET[lv]).replace(/\{name\}/g, n.name);
     const pool = c.small.concat(Social.SHARED_SMALL);
-    const a = pick(pool); let b = pick(pool.filter(x => x !== a));
-    if (rng() < .45) b = Life.gossipBeat(n) || b;
+    let a = rng() < .65 ? Routine.topicBeat(n) : pick(pool); let b = pick(pool.filter(x => x !== a));
+    if (isOff) { a = Routine.offBeat(); b = null; }
+    else if (rng() < .45) b = Life.gossipBeat(n) || b;
     let beats = Life.decorateTalk(n, [{ m: r.aff < -20 ? "meh" : lv >= 3 ? "happy" : "neutral", s: greet }, a, b]);
     const asking = Life.wantsToAsk(id);
     if (asking) beats = beats.concat(Life.dateAsk(n));
@@ -1676,6 +1680,7 @@ setInterval(() => {
   const ph = timeOfDay();
   if (_clockPhase && ph !== _clockPhase) {
     const l = document.querySelector(".ow-light"); if (l) l.className = "ow-light " + ph;
+    if (window.Routine) { Routine.apply(); if ((state.tab === "town" || state.tab === "cafe") && !document.querySelector(".modal-back")) setTimeout(render, 50); }
     const fr = window.I18N && I18N.lang === "fr";
     toast({ night: fr ? "🌙 La nuit tombe sur Petalbrook." : "🌙 Night falls over Petalbrook.", dusk: fr ? "🌇 Le soleil se couche." : "🌇 The sun is setting.", morning: fr ? "🌅 Un nouveau matin." : "🌅 A new morning.", day: fr ? "☀️ La journée commence." : "☀️ The day is in full swing." }[ph]);
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1757,19 +1762,21 @@ function mountTown() {
   const roam = TownMap.ROAM.map(([x, y]) => ({ x, y }));
   state.present.forEach(id => {
     const sp = state.spots[id], n = npcById(id);
-    if (!n || id === state.daily.follower || !["plaza", "park", "stroll", "lake", "east"].includes(sp)) return;
+    if (!n || id === state.daily.follower) return;
     const atSpot = state.present.filter(x => state.spots[x] === sp);
     const i = atSpot.indexOf(id);
-    const pos = sp === "stroll" ? pick(roam) : (() => { const [x, y] = TownMap.SPOTS[sp][i % TownMap.SPOTS[sp].length]; return { x, y }; })();
+    const rp = Routine.posFor(id, i); if (!rp) return;
+    const pos = rp.stroll ? pick(roam) : rp;
     const imp = state.impressions[id], t = rel(id).t;
-    actors.push({ id, kind: "npc", x: pos.x, y: pos.y, color: n.color, name: npcMark(id) + esc(n.name),
+    actors.push({ id, kind: "npc", x: pos.x, y: pos.y, color: n.color, name: npcMark(id) + (Routine.off(id) ? "🌧️ " : "") + esc(n.name),
       html: Avatar.renderAvatar(n, state.npcLooks[id], map, { flat: true, mood: t.talk ? "happy" : imp ? imp.mood : "neutral", drink: state.npcDrinks[id] }),
-      wander: sp === "stroll" ? { points: roam } : { x: pos.x, y: pos.y, r: 80 }, speed: sp === "stroll" ? 66 : 44,
+      wander: rp.stroll ? { points: roam } : { x: pos.x, y: pos.y, r: rp.r }, speed: rp.stroll ? 66 : rp.speed,
       prompt: `💬 ${esc(n.name)}`, onTap: () => openNpcSheet(id) });
   });
   actors.push({ id: "mayor", kind: "mayor", x: 1000, y: 458, color: Town.MAYOR.color, name: esc(Town.MAYOR.model.name),
     html: Avatar.renderAvatar(Town.MAYOR.model, Town.MAYOR.look, Town.MAYOR.items, { flat: true, mood: "happy" }),
     wander: { x: 1000, y: 458, r: 40 }, speed: 30, prompt: `💬 ${esc(Town.MAYOR.model.name)}`, onTap: openHall });
+  Routine.actors().forEach(a => actors.push(a));
   const hangs = TownMap.MASCOT_HANGS;
   Object.keys(state.daily.mascots || {}).forEach((k, i) => {
     const [x, y] = hangs[(Mascots.keys.indexOf(k) * 2 + state.day) % hangs.length], m = Mascots.MASCOTS[k];
@@ -1810,8 +1817,9 @@ function knockDoor(owner) {
     setTimeout(() => { const e = parcel; e.done = true; state.petals += e.reward; if (e.from) gain(e.from, 6); gain(owner, 2); save(); toast(fr ? `✅ Course terminée ! +${e.reward} 🌸` : `✅ Errand done! +${e.reward} 🌸`); }, 600);
     return;
   }
-  const where = { cafe: fr ? "au café" : "at the café", plaza: fr ? "sur la place" : "at the plaza", park: fr ? "au parc" : "in the park", stroll: fr ? "en balade" : "out walking" }[state.spots[owner]];
-  if (rel(owner).aff < -30 && !here) return say(fr ? `😤 ${n.name} te voit… et tire les rideaux.` : `😤 ${n.name} sees it's you… and shuts the curtains.`);
+  const where = Routine.where(owner);
+  if (here && state.spots[owner] === "home" && rel(owner).aff >= -30) { say(fr ? "🔔 « J'arrive ! »" : "🔔 “Coming!”"); return setTimeout(() => openNpcSheet(owner), 700); }
+  if (rel(owner).aff < -30 && (!here || state.spots[owner] === "home")) return say(fr ? `😤 ${n.name} te voit… et tire les rideaux.` : `😤 ${n.name} sees it's you… and shuts the curtains.`);
   say(here ? (fr ? `🔔 Personne… ${n.name} est ${where}.` : `🔔 No one's home… ${n.name} is ${where}.`)
     : (fr ? `🔔 « Pas aujourd'hui, je suis occupé·e ! »` : `🔔 “Not today, I'm busy!”`));
 }
@@ -1922,7 +1930,7 @@ function tasksCard() {
 function favoursList() {
   const rows = Object.entries(state.daily.requests).filter(([id]) => npcById(id)).map(([id, r]) => {
     const n = npcById(id);
-    const where = state.present.includes(id) ? ({ cafe: "at the café", plaza: "at the plaza", park: "in the park", stroll: "walking around town" }[state.spots[id]] || "") : "not around today";
+    const where = state.present.includes(id) ? Routine.where(id) : (window.I18N && I18N.lang === "fr" ? "absent·e aujourd'hui" : "not around today");
     return `<li class="${r.done ? "done" : ""}">${bust(n, state.npcLooks[id], r.done ? "love" : "neutral")}<div><b>${esc(n.name)}</b> <small class="muted">${where}</small><div class="fq">“${esc(r.line)}”</div></div><b>${r.done ? "✓" : "+8 ❤ +20 🌸"}</b></li>`;
   }).join("");
   return rows ? `<div class="tasks favours"><h3>💭 Favours</h3><ul>${rows}</ul></div>` : "";

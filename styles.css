@@ -1325,3 +1325,7 @@ button.daypill { border: 0; font: inherit; cursor: pointer; }
 @media (max-width: 460px) { .dp-day { display: inline !important; font-size: 11px; } .dp-vibe { display: none; } }
 
 @media (max-width: 460px) { .brand h1 { display: none; } }
+
+.actor.kid-a .fig svg { width: 40px; height: auto; display: block; }
+.actor.kid-a.walking .fig svg { animation: petHop .28s ease-in-out infinite; }
+.ent.flat { z-index: 1 !important; }
