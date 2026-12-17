@@ -712,7 +712,7 @@
     const pins = [
       ["home", "🏠", typeof homeName === "function" ? homeName() : "Home"], ["cafe", "☕", P.cafe.label], ["boutique", "👗", P.boutique.label], ["hall", "🏛️", P.hall.label],
       ["nest", "🛋️", P.nest.label], ["plaza", "⛲", P.plaza.label], ["park", "🌳", P.park.label], ["station", "🚉", P.station.label],
-      ["bowling", "🎳", "Starlight Lanes"], ["cinema", "🎬", "Moonbeam"], ["library", "📚", T("Library", "Bibliothèque")], ["petshop", "🐾", "Paws & Whiskers"], ["bistro", "🕯️", "Le Petit Bistro"], ["pier", "🎣", T("Lake Lumi pier", "Ponton du lac")], ["market", "🧺", T("Market", "Marché")],
+      ["terrace", "🍽️", T("Jade's Terrace", "Terrasse de Jade")], ["bowling", "🎳", "Starlight Lanes"], ["cinema", "🎬", "Moonbeam"], ["library", "📚", T("Library", "Bibliothèque")], ["petshop", "🐾", "Paws & Whiskers"], ["bistro", "🕯️", "Le Petit Bistro"], ["pier", "🎣", T("Lake Lumi pier", "Ponton du lac")], ["market", "🧺", T("Market", "Marché")],
     ].filter(([k]) => TP[k]);
     const houses = TownMap.HOUSES.map(h => { const n = npcById(h.owner); return n ? [h.x, h.y, n.emoji, n.name] : null; }).filter(Boolean);
     const people = state.present.map(id => { const n = npcById(id); const sp = state.spots[id]; const c = sp === "plaza" ? TP.plaza.c : sp === "park" ? TP.park.c : sp === "cafe" ? TP.cafe.door : sp === "lake" ? TP.pier.c : sp === "east" ? { x: 2650, y: 900 } : sp && sp.startsWith("at:") && TP[sp.slice(3)] ? TP[sp.slice(3)].door : null; return n && c ? [c.x + (rng() - .5) * 90, c.y + (rng() - .5) * 60, n] : null; }).filter(Boolean);

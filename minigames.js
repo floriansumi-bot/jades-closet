@@ -3,7 +3,7 @@
 (function () {
   const T = (en, fr) => (window.I18N && I18N.lang === "fr" ? fr : en);
   const sfx = k => window.Sfx && Sfx.play(k);
-  const stars = n => "★".repeat(n) + "☆".repeat(3 - n);
+  const stars = n => `<span class="stars-h">${"<i class=on>★</i>".repeat(n)}${"<i>★</i>".repeat(3 - n)}</span>`;
 
   function overlay(cls, html) {
     const ov = document.createElement("div");
@@ -382,5 +382,5 @@
     if (friend) rivalSay(pick([T("Prepare to lose! 😄", "Prépare-toi à perdre ! 😄"), T("Loser buys boba!", "Le perdant paie le boba !")]));
   }
 
-  window.MiniGames = { startShift, openBowling, playBowling, scoreFrames, frameDone };
+  window.MiniGames = { runStep, startShift, openBowling, playBowling, scoreFrames, frameDone };
 })();

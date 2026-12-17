@@ -217,10 +217,11 @@ function ensureFields(s) {
   if (s.tab === "me") s.tab = "home";
   if (window.Villagers && s.npcs) {
     Villagers.ids.forEach(id => { if (!s.npcs.some(n => n.id === id)) { s.npcs.push(npcFromCast(id, Villagers.seeds[id])); if (s.rel && !s.rel[id]) s.rel[id] = freshRel(); } });
-    s.npcs.forEach(n => { const c = Social.CAST[n.id]; if (c) { n.role = c.role; if (!n.tones) n.tones = { ...c.tones }; } });
+    s.npcs.forEach(n => { const c = Social.CAST[n.id]; if (c) { n.role = c.role; if (!n.tones) n.tones = { ...c.tones }; if (Villagers.ids.includes(n.id)) n.name = c.name; } });
   }
   if (window.Life) Life.ensure(s);
   if (window.Pets) Pets.ensure(s);
+  if (window.Story) Story.ensure(s);
 }
 
 function load() {
@@ -1699,6 +1700,7 @@ function townView() {
       <div class="hud-l">
         <span class="hud-chip">${{ night: "🌙", dusk: "🌇", morning: "🌅", day: "🕘" }[timeOfDay()]} <span class="js-clock">${clockStr()}</span></span>
         <span class="hud-chip">${WEATHER[state.weather].emoji} ${WEATHER[state.weather].label}</span>
+        ${window.Story ? Story.hudChip() : ""}
       </div>
       <div class="hud-r">
         <button class="hud-btn" data-act="tasks" aria-label="Tasks">📋${left + fav ? `<b>${left + fav}</b>` : ""}</button>
@@ -1748,6 +1750,7 @@ function mountTown() {
   });
   TownMap.props().forEach(pr => statics.push({ ...pr, cls: pr.cls || "prop" }));
   Life.statics(TP).forEach(x => statics.push(x));
+  if (window.Story) Story.statics().forEach(x => statics.push(x));
   statics.push({ id: "fountain", x: 730, y: 940, w: 200, h: 170, cls: "prop", html: TownMap.fountain() });
   const hd = doorPos("home");
   statics.push({ id: "mailbox", x: hd.x - 105, y: hd.y - 12, w: 46, h: 70, cls: "mailbox", html: mailboxSVG(unread() > 0), reach: 60,
@@ -1798,6 +1801,7 @@ function mountTown() {
     light: timeOfDay(), weather: state.weather,
     onMove: (x, y) => {
       state.pos = { x, y };
+      if (window.Story) Story.onMove(x, y);
       ["plaza", "park"].forEach(k => { const c = TP[k].c; if (Math.hypot(x - c.x, y - c.y) < TP[k].r) markVisit(k); });
     },
   });
@@ -2168,6 +2172,7 @@ function clickCell(cell) {
  * TOWN HALL, SHOPS
  * =================================================================== */
 function openHall() {
+  if (window.Story && Story.onHall()) return;
   const H = state.house, L = Town.HOUSE[H.level], next = Town.HOUSE[H.level + 1];
   const st = Town.STARTER.map(t => `<li class="${state.starterDone.includes(t.id) ? "done" : ""}"><span class="tick">${state.starterDone.includes(t.id) ? "✓" : ""}</span>${esc(t.text)}<b>+${t.reward} 🌸</b></li>`).join("");
   modal(`<div class="hall">
@@ -2181,9 +2186,11 @@ function openHall() {
     ${next ? `<button class="btn primary big" data-act="upgrade" ${state.petals < next.cost ? "disabled" : ""}>🔨 Build the ${next.name.toLowerCase()} · ${next.cost} 🌸</button>
       ${state.petals < next.cost ? `<p class="muted center">You have ${state.petals} 🌸 — ${next.cost - state.petals} to go. Make friends & finish tasks!</p>` : ""}`
       : `<p class="center">🏰 The builders salute you. It doesn't get dreamier than this.</p>`}
+    ${window.Story ? Story.bundleHTML() : ""}
     <div class="tasks"><h3>🌱 Settling in</h3><ul>${st}</ul></div>
     <button class="btn ghost" data-close>Bye, Mayor!</button>
   </div>`, { cls: "sheet" });
+  if (window.Story) Story.wireHall(document.querySelector(".modal"));
 }
 function upgradeHouse() {
   const next = Town.HOUSE[state.house.level + 1];
@@ -2406,7 +2413,7 @@ function act(el, e) {
       state.npcs.forEach(n => { state.rel[n.id] = freshRel(); });
       state.memories = []; state.day = 0; state.prevSig = null; startDay(); save(); render(); toast("Fresh start ☀️");
     });
-    default: if (window.Life) Life.act(a, el, e);
+    default: if (window.Story && Story.act(a, el)) return; if (window.Life) Life.act(a, el, e);
   }
 }
 function wire() {

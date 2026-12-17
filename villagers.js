@@ -232,7 +232,7 @@
       ],
     },
     m12: {
-      name: "Old Hugo", role: ["Fisherman", "Pêcheur"], emoji: "🎣", color: "#5a7f9e",
+      name: FR ? "Vieux Hugo" : "Old Hugo", role: ["Fisherman", "Pêcheur"], emoji: "🎣", color: "#5a7f9e",
       bio: ["Has fished Lake Lumi for fifty years. Claims to have seen the Moon sturgeon twice.", "Pêche au lac Lumi depuis cinquante ans. Dit avoir vu l'esturgeon lunaire deux fois."],
       likes: { cozy: 1, sporty: .4, boho: .4, glam: -.8 }, drink: "coffee", tones: { chill: 6, deep: 5, funny: 3, sweet: 2, bold: -2 },
       pers: { k: "calm", sass: -2, gossip: -1, romance: 0, date: "picnic" },

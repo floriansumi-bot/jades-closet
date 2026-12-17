@@ -42,7 +42,7 @@
     cinema:   { door: { x: 2540, y: 440 }, kind: "building" },
     library:  { door: { x: 2830, y: 440 }, kind: "building" },
     petshop:  { door: { x: 3090, y: 440 }, kind: "building" },
-    terrace:  { door: { x: 3070, y: 1000 }, kind: "spot", c: { x: 3070, y: 900 }, r: 180 },
+    terrace:  { door: { x: 3070, y: 812 }, kind: "spot", c: { x: 3070, y: 900 }, r: 180 },
     station:  { door: { x: 1180, y: 1915 }, kind: "spot", c: { x: 1180, y: 1915 }, r: 150 },
   };
   const SPOTS = {
@@ -437,5 +437,5 @@
       <defs><radialGradient id="fw"><stop offset="0" stop-color="#cdf1ff"/><stop offset="1" stop-color="#7fc8ea"/></radialGradient></defs>`);
   }
 
-  window.TownMap = { PLAYGROUND, TERRACE, LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
+  window.TownMap = { parasolTable, stall, lamp, bench, tree, signpost, PLAYGROUND, TERRACE, LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
 })();
