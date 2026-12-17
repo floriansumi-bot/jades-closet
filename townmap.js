@@ -4,7 +4,7 @@
  * (buildings, houses, trees, fences, benches, lamps, parked cars…).
  * app.js turns these into open-world statics; openworld.js runs them. */
 (function () {
-  const W = 1680, H = 2100;
+  const W = 2240, H = 2100;
   const O = "#4a3346";                         // outline
   const st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
   const sh = (c, a) => window.Avatar ? Avatar.shade(c, a) : c;
@@ -20,7 +20,8 @@
   const PLAZA = { x: 500, y: 630, w: 460, h: 500, cx: 730, cy: 880 };
   const PARK = { x: 1140, y: 610, w: 520, h: 560, cx: 1410, cy: 900 };
   const HOMELOT = { x: 40, y: 620, w: 430, h: 540 };
-  const GARDEN = { x: 40, y: 1830, w: 600, h: 120 };
+  const LAKE = { cx: 1990, cy: 850, rx: 215, ry: 140, pier: [1960, 2020], pierTip: 900 };
+  const GARDEN = { x: 40, y: 1840, w: 450, h: 90 };
 
   const PLACES = {
     boutique: { door: { x: 300, y: 440 }, kind: "building" },
@@ -30,13 +31,17 @@
     home:     { door: { x: 255, y: 1150 }, kind: "home" },
     park:     { door: { x: 1290, y: 1080 }, kind: "spot", c: { x: 1410, y: 900 }, r: 280 },
     nest:     { door: { x: 270, y: 1670 }, kind: "building" },
+    bowling:  { door: { x: 1975, y: 440 }, kind: "building" },
+    bistro:   { door: { x: 1135, y: 440 }, kind: "building" },
+    pier:     { door: { x: 1990, y: 905 }, kind: "spot", c: { x: 1990, y: 980 }, r: 220 },
+    market:   { door: { x: 905, y: 965 }, kind: "spot", c: { x: 905, y: 935 }, r: 90 },
     station:  { door: { x: 1180, y: 1915 }, kind: "spot", c: { x: 1180, y: 1915 }, r: 150 },
   };
   const SPOTS = {
-    plaza: [[630, 800], [830, 800], [640, 990], [820, 990]],
-    park: [[1260, 760], [1560, 780], [1250, 1050], [1560, 1060]],
+    plaza: [[660, 820], [800, 820], [650, 960], [800, 1080]],
+    park: [[1250, 780], [1560, 790], [1300, 1080], [1520, 1070]],
   };
-  const MASCOT_HANGS = [[600, 1080], [1250, 940], [380, 960], [300, 1900], [1450, 1910], [1550, 640], [900, 650], [150, 760]];
+  const MASCOT_HANGS = [[700, 1090], [1240, 920], [330, 860], [300, 1900], [1460, 1915], [1400, 1090], [760, 700], [160, 880]];
   const ROAM = [[120, 600], [520, 600], [960, 600], [1240, 600], [1600, 600], [140, 1170], [560, 1170], [960, 1170], [1250, 1310], [1600, 1310],
     [140, 1820], [560, 1820], [950, 1820], [1300, 1830], [1055, 900], [1055, 1450], [730, 1090], [610, 700], [860, 700]];
 
@@ -83,14 +88,26 @@
     // home lot: lawn, driveway, stepping stones, flower bed
     const hl = HOMELOT;
     const home = `<rect x="${hl.x}" y="${hl.y}" width="${hl.w}" height="${hl.h}" fill="url(#lawn)" opacity=".85"/>
-      <rect x="${hl.x + 320}" y="${hl.y + 300}" width="90" height="${hl.h - 300}" fill="#cfc7bd" stroke="#b7ada0" stroke-width="3"/>
+      <rect x="${hl.x + 270}" y="${hl.y + 380}" width="160" height="${hl.h - 380}" fill="#cfc7bd" stroke="#b7ada0" stroke-width="3"/>
       ${[1060, 1100, 1140].map(y => `<ellipse cx="255" cy="${y}" rx="26" ry="11" fill="#d9d2c7" stroke="#b9ae9f" stroke-width="2"/>`).join("")}
-      <rect x="${hl.x + 20}" y="${hl.y + 420}" width="140" height="40" rx="12" fill="#8a5d3e"/>
-      ${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${hl.x + 36 + i * 22}" cy="${hl.y + 438}" r="8" fill="${["#ff8fbf", "#ffd34f", "#c9b4ff"][i % 3]}"/><circle cx="${hl.x + 36 + i * 22}" cy="${hl.y + 438}" r="3" fill="#fff6c8"/>`).join("")}`;
+      <rect x="${hl.x + 20}" y="${hl.y + 300}" width="140" height="40" rx="12" fill="#8a5d3e"/>
+      ${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${hl.x + 36 + i * 22}" cy="${hl.y + 318}" r="8" fill="${["#ff8fbf", "#ffd34f", "#c9b4ff"][i % 3]}"/><circle cx="${hl.x + 36 + i * 22}" cy="${hl.y + 438}" r="3" fill="#fff6c8"/>`).join("")}`;
+    // east lake with a wooden pier
+    const L = LAKE;
+    const lake = `<rect x="1730" y="620" width="490" height="540" rx="34" fill="url(#lawn)"/>
+      <ellipse cx="${L.cx}" cy="${L.cy + 8}" rx="${L.rx + 14}" ry="${L.ry + 12}" fill="#d9c8a6"/>
+      <ellipse cx="${L.cx}" cy="${L.cy}" rx="${L.rx}" ry="${L.ry}" fill="#4f9fca"/>
+      <ellipse cx="${L.cx}" cy="${L.cy - 6}" rx="${L.rx - 10}" ry="${L.ry - 10}" fill="url(#water)"/>
+      ${[[1880, 800], [2100, 780], [2060, 930], [1900, 920]].map(([x, y], i) => `<path d="M${x - 30},${y} q15,-8 30,0 q15,-8 30,0" stroke="#e6f7ff" stroke-width="3" fill="none" opacity=".75"/>`).join("")}
+      ${[[1850, 860, 16], [2130, 860, 12], [2090, 760, 10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="#6fbf73"/><circle cx="${x + r * .3}" cy="${y - 2}" r="${r * .3}" fill="#fff"/>`).join("")}
+      <rect x="${L.pier[0]}" y="${L.pierTip}" width="${L.pier[1] - L.pier[0]}" height="${1090 - L.pierTip}" fill="#c08b5a" stroke="#8a5d3e" stroke-width="4"/>
+      ${Array.from({ length: 9 }, (_, i) => `<line x1="${L.pier[0]}" y1="${L.pierTip + 10 + i * 20}" x2="${L.pier[1]}" y2="${L.pierTip + 10 + i * 20}" stroke="#8a5d3e" stroke-width="2.5"/>`).join("")}
+      ${[L.pier[0], L.pier[1]].map(x => `<rect x="${x - 6}" y="${L.pierTip - 4}" width="12" height="20" rx="3" fill="#8a5d3e"/>`).join("")}
+      <rect x="1975" y="1090" width="30" height="70" fill="url(#sidewalkV)"/>`;
     // community garden
     const g = GARDEN;
-    const garden = `<rect x="${g.x}" y="${g.y - 20}" width="${g.w}" height="${g.h + 40}" rx="16" fill="url(#lawn)"/>
-      ${[0, 1, 2, 3].map(i => `<rect x="${g.x + 30 + i * 140}" y="${g.y}" width="110" height="70" rx="8" fill="#7a4f34" stroke="#5e3b26" stroke-width="4"/>
+    const garden = `<rect x="${g.x}" y="${g.y - 16}" width="${g.w + 220}" height="${g.h + 20}" rx="16" fill="url(#lawn)"/>
+      ${[0, 1, 2].map(i => `<rect x="${g.x + 30 + i * 140}" y="${g.y}" width="110" height="70" rx="8" fill="#7a4f34" stroke="#5e3b26" stroke-width="4"/>
         ${[0, 1, 2].map(j => `<path d="M${g.x + 50 + i * 140 + j * 34},${g.y + 50} q-6,-18 0,-30 q6,12 0,30" fill="#6fbf73"/>`).join("")}`).join("")}`;
     // railway + platform
     const rail = `<rect x="0" y="1950" width="${W}" height="100" fill="#b9ab98"/>
@@ -128,7 +145,7 @@
         <radialGradient id="water" cx="45%" cy="40%"><stop offset="0" stop-color="#cdf1ff"/><stop offset=".7" stop-color="#8fd3f2"/><stop offset="1" stop-color="#6cbfe4"/></radialGradient>
       </defs>
       <rect width="${W}" height="${H}" fill="url(#grassTex)"/>
-      ${home}${plaza}${park}${garden}${rail}${dirt}${roads}${crossings}${flowers}
+      ${home}${plaza}${park}${lake}${garden}${rail}${dirt}${roads}${crossings}${flowers}
     </svg>`;
   }
 
@@ -270,65 +287,76 @@
     const rect = (x, y, w, h) => ({ x, y, w, h });
     const circ = (cx, cy, r, sx) => ({ cx, cy, r, sx });
     // trees: park clusters, plaza corners, streets, edges
-    const T = [[1190, 700, "round"], [1620, 700, "cherry"], [1200, 1130, "pine"], [1630, 1120, "round"], [1520, 660, "round"], [1270, 660, "autumn"],
-      [540, 680, "cherry"], [920, 680, "cherry"], [540, 1110, "round"], [920, 1110, "round"],
-      [80, 700, "pine"], [440, 690, "round"], [70, 1100, "round"],
-      [60, 400, "round"], [560, 400, "pine"], [1120, 400, "round"], [1650, 400, "pine"],
-      [740, 1640, "round"], [880, 1640, "cherry"], [1650, 1640, "pine"], [620, 1660, "autumn"],
-      [30, 1300, "pine"], [1650, 1300, "round"], [500, 1300, "cherry"], [40, 2080, "pine"], [660, 1950, "round"], [1660, 1940, "round"]];
+    const T = [[1185, 700, "round"], [1625, 700, "cherry"], [1630, 1115, "round"], [1520, 690, "round"], [1290, 690, "autumn"],
+      [545, 660, "cherry"], [915, 660, "cherry"],
+      [90, 720, "pine"], [445, 720, "round"], [70, 1085, "round"],
+      [60, 390, "round"], [560, 390, "pine"], [1060, 390, "round"], [1655, 330, "pine"],
+      [880, 1620, "cherry"], [1655, 1630, "pine"],
+      [30, 1330, "pine"], [1650, 1330, "round"], [500, 1330, "cherry"]];
     T.forEach(([x, y, k], i) => { const s = .85 + (i % 3) * .1; add("tree" + i, x, y, 140 * s, 170 * s, tree(k, s), circ(x, y - 8, 14)); });
-    // street lamps
-    [[160, 600], [560, 600], [960, 600], [1250, 600], [1600, 600], [160, 1320], [560, 1320], [960, 1170], [1250, 1320], [1600, 1320], [180, 1830], [560, 1830], [960, 1830], [1360, 1830]]
+    // street lamps (south side of each road, clear of crossings and doors)
+    [[160, 605], [600, 605], [960, 605], [1250, 605], [1600, 605], [160, 1325], [580, 1325], [940, 1325], [1250, 1325], [1600, 1325], [200, 1835], [640, 1835], [960, 1835], [1420, 1835]]
       .forEach(([x, y], i) => add("lamp" + i, x, y, 40, 140, lamp(), circ(x, y - 4, 6), { cls: "lamp" }));
-    // plaza furniture
-    add("bench1", 600, 760, 120, 70, bench(), rect(546, 740, 108, 18));
-    add("bench2", 860, 760, 120, 70, bench(), rect(806, 740, 108, 18));
-    add("bench3", 600, 1010, 120, 70, bench("#8a6a9e"), rect(546, 990, 108, 18));
-    add("bench4", 860, 1010, 120, 70, bench("#8a6a9e"), rect(806, 990, 108, 18));
-    add("stall", 870, 1110, 170, 150, stall(), rect(790, 1070, 160, 34));
-    add("pot1", 520, 650, 60, 60, flowerPot("#ff8fbf")); add("pot2", 940, 650, 60, 60, flowerPot("#c9b4ff"));
-    add("bin1", 960, 1130, 40, 56, bin(), circ(960, 1124, 12));
-    add("bikes", 640, 1130, 110, 60, bikeRack(), rect(590, 1114, 100, 16));
-    // café terrace
-    add("par1", 1250, 455, 120, 130, parasolTable("#ff8fbf"), rect(1200, 438, 100, 14));
-    add("par2", 1530, 455, 120, 130, parasolTable("#7ed6a0"), rect(1480, 438, 100, 14));
-    // bus stop, hydrants, signposts
-    add("bus", 520, 595, 150, 150, busStop(), rect(450, 580, 140, 16));
-    add("hyd1", 1180, 1320, 30, 50, hydrant(), circ(1180, 1314, 8)); add("hyd2", 420, 600, 30, 50, hydrant(), circ(420, 594, 8));
-    add("sign1", 1150, 1180, 120, 110, signpost("Park Lane"), circ(1150, 1176, 6));
-    add("sign2", 120, 1680, 120, 110, signpost("Station Rd"), circ(120, 1676, 6));
-    // home lot fence + mailbox handled in app; hedges & fences
+    // plaza: four benches around the fountain ring, notice board up top, market stall on the east edge
+    add("bench1", 600, 770, 120, 70, bench(), rect(546, 750, 108, 18));
+    add("bench2", 860, 770, 120, 70, bench(), rect(806, 750, 108, 18));
+    add("bench3", 600, 1040, 120, 70, bench("#8a6a9e"), rect(546, 1020, 108, 18));
+    add("bench4", 860, 1040, 120, 70, bench("#8a6a9e"), rect(806, 1020, 108, 18));
+    add("stall", 905, 935, 140, 124, stall(), rect(840, 905, 130, 30));
+    add("pot1", 525, 1110, 60, 60, flowerPot("#ff8fbf"), circ(525, 1104, 14)); add("pot2", 935, 1110, 60, 60, flowerPot("#c9b4ff"), circ(935, 1104, 14));
+    add("bin1", 980, 1150, 40, 56, bin(), circ(980, 1144, 12));
+    add("bikes", 610, 1120, 110, 60, bikeRack(), rect(560, 1104, 100, 16));
+    // café terrace, either side of the shop
+    add("par2", 1585, 462, 120, 130, parasolTable("#7ed6a0"), rect(1535, 445, 100, 14));
+    // street furniture
+    add("bus", 470, 600, 150, 150, busStop(), rect(400, 585, 140, 16));
+    add("hyd1", 1180, 1320, 30, 50, hydrant(), circ(1180, 1314, 8)); add("hyd2", 360, 600, 30, 50, hydrant(), circ(360, 594, 8));
+    add("sign1", 1160, 1195, 120, 110, signpost("Park Lane"), circ(1160, 1191, 6));
+    add("sign2", 445, 1705, 120, 110, signpost("Station Rd"), circ(445, 1701, 6));
+    // home lot fence (with a gap for the path) & park hedges
     add("fenceH1", 120, 640, 160, 60, fence(160), rect(40, 620, 160, 14));
     add("fenceH2", 380, 640, 180, 60, fence(180), rect(290, 620, 180, 14));
-    add("fenceH3", 130, 1160, 180, 60, fence(180), rect(40, 1144, 180, 14));
-    add("hedgeP1", 1230, 1160, 160, 60, hedge(160), rect(1150, 1140, 160, 16));
-    add("hedgeP2", 1560, 1160, 200, 60, hedge(200), rect(1460, 1140, 200, 16));
-    add("hedgeP3", 1240, 620, 180, 60, hedge(180), rect(1150, 600, 180, 16));
-    add("hedgeP4", 1560, 620, 200, 60, hedge(200), rect(1460, 600, 200, 16));
-    add("parkBench", 1290, 920, 120, 70, bench(), rect(1236, 900, 108, 18));
-    // parked cars along curbs
-    add("pcar1", 760, 448, 150, 80, parkedCar("#6c8cff"), rect(690, 424, 140, 22));
-    add("pcar2", 1060, 1680, 150, 80, parkedCar("#7ed6a0"), rect(990, 1656, 140, 22));
-    add("pcar3", 410, 1140, 150, 80, parkedCar("#ffb13d"), rect(340, 1116, 140, 22));
-    // garden + station
-    add("greenhouse", 560, 1960, 170, 130, greenhouse(), rect(480, 1910, 160, 40));
-    add("stationSign", 980, 1860, 120, 110, signpost("Petalbrook"), circ(980, 1856, 6));
-    add("benchSt", 1350, 1880, 120, 70, bench("#6c8cff"), rect(1296, 1860, 108, 18));
+    add("hedgeP1", 1240, 1165, 170, 60, hedge(170), rect(1155, 1145, 170, 16));
+    add("hedgeP2", 1560, 1165, 200, 60, hedge(200), rect(1460, 1145, 200, 16));
+    add("hedgeP3", 1240, 625, 180, 60, hedge(180), rect(1150, 605, 180, 16));
+    add("hedgeP4", 1560, 625, 200, 60, hedge(200), rect(1460, 605, 200, 16));
+    add("parkBench", 1205, 1010, 120, 70, bench(), rect(1151, 990, 108, 18));
+    add("parkBench2", 1600, 900, 120, 70, bench("#6c8cff"), rect(1546, 880, 108, 18));
+    // a car parked on the driveway
+    add("pcar3", 400, 1100, 150, 80, parkedCar("#ffb13d"), rect(330, 1076, 140, 22));
+    // community garden + station
+    add("greenhouse", 560, 1935, 170, 130, greenhouse(), rect(480, 1890, 160, 40));
+    add("stationSign", 1070, 1868, 120, 110, signpost("Petalbrook"), circ(1070, 1864, 6));
+    add("benchSt", 1350, 1890, 120, 70, bench("#6c8cff"), rect(1296, 1870, 108, 18));
+    add("benchSt2", 1560, 1890, 120, 70, bench("#6c8cff"), rect(1506, 1870, 108, 18));
+    // east district
+    [[1760, 700, "pine"], [2200, 700, "round"], [1760, 1110, "round"], [2200, 1120, "cherry"], [2210, 330, "round"], [1750, 330, "cherry"],
+      [1950, 1330, "round"], [2200, 1330, "pine"], [2215, 1640, "round"]].forEach(([x, y, k], i) => { const s = .9 + (i % 3) * .08; add("etree" + i, x, y, 140 * s, 170 * s, tree(k, s), circ(x, y - 8, 14)); });
+    [[1880, 605], [2160, 605], [1880, 1325], [2160, 1325], [1760, 1835], [2120, 1835]].forEach(([x, y], i) => add("elamp" + i, x, y, 40, 140, lamp(), circ(x, y - 4, 6), { cls: "lamp" }));
+    add("lakeBench", 1830, 1110, 120, 70, bench(), rect(1776, 1090, 108, 18));
+    add("lakeBench2", 2140, 1110, 120, 70, bench("#6c8cff"), rect(2086, 1090, 108, 18));
+    add("baitBox", 2050, 1070, 40, 56, bin(), circ(2050, 1064, 10));
+    add("sign3", 1790, 1195, 120, 110, signpost("Lake Lumi"), circ(1790, 1191, 6));
+    add("hedgeE1", 1820, 625, 180, 60, hedge(180), rect(1730, 605, 180, 16));
+    add("hedgeE2", 2130, 625, 180, 60, hedge(180), rect(2040, 605, 180, 16));
     return P;
   }
   const HOUSES = [
     { id: "h-m4", owner: "m4", x: 640, y: 1670, color: "#c8f3e6", roof: "#35a98a", door: "#ffd34f", porch: true },
     { id: "h-m1", owner: "m1", x: 1270, y: 1670, color: "#ffe3ef", roof: "#ff8fbf", door: "#9b7bff" },
     { id: "h-m3", owner: "m3", x: 1530, y: 1670, color: "#fff0c9", roof: "#ffb13d", door: "#e84a7f", porch: true },
+    { id: "h-m2", owner: "m2", x: 1810, y: 1670, color: "#e3e0ff", roof: "#3d3150", door: "#ff5fa2" },
+    { id: "h-m5", owner: "m5", x: 2080, y: 1670, color: "#f3e2cf", roof: "#a8683e", door: "#5a9e7a", porch: true },
   ];
   const CARS = [
-    { id: "car1", color: "#ff6b6b", path: [[-200, 535], [1880, 535]], speed: 150 },
-    { id: "car2", color: "#6c8cff", path: [[1880, 498], [-200, 498]], speed: 120 },
-    { id: "car3", color: "#ffd34f", path: [[-200, 1255], [1880, 1255]], speed: 135 },
-    { id: "car4", color: "#c9b4ff", path: [[1880, 1736], [-200, 1736]], speed: 110 },
+    { id: "car1", color: "#ff6b6b", path: [[-200, 535], [2440, 535]], speed: 150 },
+    { id: "car2", color: "#6c8cff", path: [[2440, 498], [-200, 498]], speed: 120 },
+    { id: "car3", color: "#ffd34f", path: [[-200, 1255], [2440, 1255]], speed: 135 },
+    { id: "car4", color: "#c9b4ff", path: [[2440, 1736], [-200, 1736]], speed: 110 },
   ];
   // pond, fountain: not walkable
-  const COLLIDERS = [{ cx: 730, cy: 880, r: 78 }, { cx: 1410, cy: 900, r: 92, sx: 1.6 }];
+  const COLLIDERS = [{ cx: 730, cy: 880, r: 78 }, { cx: 1410, cy: 900, r: 92, sx: 1.6 },
+    { cx: LAKE.cx, cy: LAKE.cy, r: LAKE.ry - 6, sx: LAKE.rx / LAKE.ry, gap: LAKE.pier, gapY: LAKE.pierTip }];
 
   function fountain() {
     return svg("0 0 200 170", `${shadow(100, 158, 96, 14, .2)}
@@ -339,5 +367,5 @@
       <defs><radialGradient id="fw"><stop offset="0" stop-color="#cdf1ff"/><stop offset="1" stop-color="#7fc8ea"/></radialGradient></defs>`);
   }
 
-  window.TownMap = { W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
+  window.TownMap = { LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
 })();

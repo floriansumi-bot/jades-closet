@@ -15,6 +15,8 @@
     deep:  { emoji: "🌙", label: "Deep" },
     bold:  { emoji: "🔥", label: "Bold" },
     chill: { emoji: "🌿", label: "Chill" },
+    sassy: { emoji: "😏", label: "Sassy" },
+    flirty: { emoji: "💘", label: "Flirty" },
   };
 
   const DRINKS = {

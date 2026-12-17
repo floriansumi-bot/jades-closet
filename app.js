@@ -215,6 +215,7 @@ function ensureFields(s) {
   if (s.daily && !s.daily.requests) { s.daily.requests = {}; s.daily.favours = 0; s.daily.follower = null; s.daily.walked = []; }
   if (s.daily && !s.daily.sigs) { s.daily.sigs = s.visited && s.todaySig ? [s.todaySig] : []; s.daily.best = s.daily.outScore || 0; s.daily.patted = 0; s.daily.pats = []; s.daily.mascots = {}; }
   if (s.tab === "me") s.tab = "home";
+  if (window.Life) Life.ensure(s);
 }
 
 function load() {
@@ -342,7 +343,7 @@ function endDay() {
   const lines = gains.map(([id, g]) => {
     const n = npcById(id); if (!n) return "";
     return `<div class="recap-row">${bust(n, state.npcLooks[id], g > 0 ? "happy" : "meh")}
-      <div><b>${esc(n.name)}</b><div class="muted">${Social.LEVELS[levelOf(rel(id).aff)].name}</div></div>
+      <div><b>${esc(n.name)}</b><div class="muted">${Life.standLabel(id)}</div></div>
       <div class="recap-g ${g > 0 ? "up" : "down"}">${g > 0 ? "+" : ""}${g} ❤</div></div>`;
   }).join("");
   const mems = state.madeToday.length ? `<p class="recap-mem">📸 ${state.madeToday.length} new memor${state.madeToday.length > 1 ? "ies" : "y"} in your album</p>` : "";
@@ -368,11 +369,12 @@ const celebrations = [];
 function gain(id, n) {
   const r = rel(id);
   const before = r.aff, lvBefore = levelOf(before);
-  r.aff = clampN(r.aff + n, 0, Math.max(capFor(r.ch), before));
+  r.aff = clampN(r.aff + n, -100, Math.max(capFor(r.ch), before));
+  if (window.Life) Life.onGain(id, before, r.aff);
   const real = r.aff - before;
   state.gains[id] = (state.gains[id] || 0) + real;
   const lv = levelOf(r.aff);
-  if (lv > lvBefore) {
+  if (lv > lvBefore && before >= 0) {
     celebrations.push({ id, level: lv });
     if (window.Sfx) setTimeout(() => Sfx.play("levelup"), 300);
     state.petals += lv === 4 ? 100 : 40;
@@ -389,7 +391,11 @@ function addMemory(npcId, caption, scene, mood = "love") {
     look: { ...state.outfit }, npcLook: { ...(state.npcLooks[npcId] || {}) }, drink: state.npcDrinks[npcId] || null };
   state.memories.unshift(m); state.madeToday.push(m.id);
 }
-function toneDelta(npc, tone, scale = .6) { return Math.round(((npc.tones || {})[tone] ?? 2) * scale); }
+function toneDelta(npc, tone, scale = .6) {
+  const lv = window.Life ? Life.toneValue(npc, tone) : null;
+  const v = lv != null ? lv : ((npc.tones || {})[tone] ?? 2);
+  return Math.round(v * (v < 0 ? scale * 1.6 : scale));
+}
 
 function computeImpressions() {
   const map = itemsMap();
@@ -423,6 +429,8 @@ function computeImpressions() {
       if (topVibe && (n.likes[topVibe] || 0) > .3 && bucket !== "meh" && !r.known.vibes.includes(topVibe)) r.known.vibes.push(topVibe);
       if (topVibe && (n.likes[topVibe] || 0) < 0 && bucket === "meh" && !r.known.dislikes.includes(topVibe)) r.known.dislikes.push(topVibe);
     }
+    if (r.aff < -30) { line = Life.coldHello(); mood = "meh"; d = Math.min(d, 1); }
+    if (d < 0 && r.aff >= 0) d = Math.max(d, -r.aff);          // a bad outfit alone never makes enemies
     if (!r.met) { r.met = true; }
     const g = gain(id, d);
     res[id] = { line, mood, d: g.real };
@@ -593,6 +601,7 @@ function bust(person, look, mood, extra = {}) {
 }
 function heartBar(id, compact) {
   const r = rel(id), lv = levelOf(r.aff), L = Social.LEVELS;
+  if (r.aff < 0) return `<div class="hbar neg ${compact ? "compact" : ""}" title="${r.aff}/100"><div class="hfill" style="width:${Math.min(100, -r.aff)}%"></div></div>`;
   const lo = L[lv].min, hi = lv < L.length - 1 ? L[lv + 1].min : 100;
   const pct = lv === L.length - 1 ? 100 : Math.round(((r.aff - lo) / (hi - lo)) * 100);
   const capped = r.aff >= capFor(r.ch) && r.ch < 3;
@@ -618,7 +627,7 @@ function studioView() {
 
   const wearing = SLOT_ORDER.filter(s => state.outfit[s] && map[state.outfit[s]]).map(s => {
     const it = map[state.outfit[s]];
-    return `<span class="wchip">
+    return `<span class="wchip"><span class="wico" style="--c:${it.color}">${Avatar.renderItemIcon(it)}</span>
       <button class="wlock ${state.locks[s] ? "on" : ""}" data-act="lock" data-slot="${s}" title="Lock for Surprise me">${state.locks[s] ? "🔒" : "🔓"}</button>
       <span class="wname">${esc(it.name)}</span>
       <button class="wx" data-act="clearslot" data-slot="${s}" aria-label="Take off">✕</button></span>`;
@@ -735,6 +744,7 @@ function cafeView() {
         <div class="cafe-floor"></div>
       </div>
     </div>
+    <div class="shift-card"><span>🧑‍🍳</span><div class="grow"><b>${window.I18N && I18N.lang === "fr" ? "Faire un service avec Théo" : "Work a shift with Théo"}</b><small>${window.I18N && I18N.lang === "fr" ? `Cuisine niv. ${Life.skillLv("cooking")} · salaire + pourboires + XP` : `Cooking Lv ${Life.skillLv("cooking")} · wages + tips + XP`}</small></div><button class="btn primary sm" data-act="shift">${window.I18N && I18N.lang === "fr" ? "Go" : "Start"}</button></div>
     <p class="hint center">Tap someone to talk, treat them to a drink or pay them a compliment.</p>
     ${absent.length ? `<div class="away">${absent.map(n => `<span class="awaychip">${bust(n, state.npcLooks[n.id], "neutral")}<span><b>${esc(n.name)}</b> is ${esc(AWAY[n.id] || "busy today")}</span></span>`).join("")}</div>` : ""}
   </section>`;
@@ -770,7 +780,7 @@ function openNpcSheet(id) {
       ${bust(n, state.npcLooks[id], imp ? imp.mood : "happy")}
       <div class="ns-info">
         <div class="ns-name">${n.emoji} ${esc(n.name)} <span class="muted">· ${esc(n.role)}</span></div>
-        <div class="ns-level">${L[lv].emoji} ${L[lv].name}</div>
+        <div class="ns-level">${Life.standLabel(id)} <span class="pchip">${Life.persLabel(id)}</span></div>
         ${heartBar(id)}
         ${capped ? `<div class="ns-note">🔒 ${esc(n.name)} has something to tell you — talk to grow closer</div>` : ""}
       </div>
@@ -786,7 +796,8 @@ function openNpcSheet(id) {
       <button class="act" data-act="hangout" data-id="${id}" ${!canHang || t.hang ? "disabled" : ""}>
         <span class="ai">${canHang ? "🎉" : "🔒"}</span><b>Hang out</b><small>${!canHang ? "At Friend level" : t.hang ? "Done today" : "Go somewhere"}</small></button>
     </div>
-    ${walkButton(id, lv)}
+    ${Life.sheetExtras(id)}
+    ${r.aff >= 0 ? walkButton(id, lv) : ""}
     <button class="linkbtn" data-act="profile" data-id="${id}">See ${esc(n.name)}'s profile →</button>
   </div>`, { cls: "sheet" });
 }
@@ -838,11 +849,16 @@ function doTalk(id) {
       } });
   } else {
     const lv = levelOf(r.aff);
-    const greet = pick(Social.GREET[lv]).replace(/\{name\}/g, n.name);
+    const greet = r.aff < -20 ? Life.coldGreet() : pick(Social.GREET[lv]).replace(/\{name\}/g, n.name);
     const pool = c.small.concat(Social.SHARED_SMALL);
-    const a = pick(pool); const b = pick(pool.filter(x => x !== a));
-    const beats = [{ m: lv >= 3 ? "happy" : "neutral", s: greet }, a, b, { m: "happy", s: pick(Social.BYE) }].filter(Boolean);
-    runScene({ npc: n, beats, scene: "window", title: n.name });
+    const a = pick(pool); let b = pick(pool.filter(x => x !== a));
+    if (rng() < .45) b = Life.gossipBeat(n) || b;
+    let beats = Life.decorateTalk(n, [{ m: r.aff < -20 ? "meh" : lv >= 3 ? "happy" : "neutral", s: greet }, a, b]);
+    const asking = Life.wantsToAsk(id);
+    if (asking) beats = beats.concat(Life.dateAsk(n));
+    beats.push({ m: r.aff < -20 ? "meh" : "happy", s: r.aff < -20 ? (window.I18N && I18N.lang === "fr" ? "Bon. C'est tout ?" : "Right. Is that all?") : pick(Social.BYE) });
+    runScene({ npc: n, beats: beats.filter(Boolean), scene: "window", title: n.name,
+      onDone: () => { if (r._goDate) { const k = r._goDate; delete r._goDate; setTimeout(() => Life.goOnDate(n, k), 350); } } });
   }
 }
 function openHangout(id) {
@@ -911,7 +927,7 @@ function runScene({ npc, beats, scene, title, onDone, story, hangout, guide, loo
   const setMeter = () => {
     if (guide) { ov.querySelector(".vn-meter").style.display = "none"; return; }
     const r = rel(npc.id), lv = levelOf(r.aff);
-    $(".vn-lv").textContent = `${Social.LEVELS[lv].emoji} ${Social.LEVELS[lv].name}`;
+    $(".vn-lv").textContent = Life.standLabel(npc.id);
     $(".vn-bar").innerHTML = heartBar(npc.id);
   };
   const say = (who, text, cls) => {
@@ -964,9 +980,10 @@ function runScene({ npc, beats, scene, title, onDone, story, hangout, guide, loo
     $(".vn-choices").innerHTML = "";
     let d = ch.d != null ? ch.d : toneDelta(npc, ch.tone) + (hangout ? 2 : 0);
     const q = d >= 3 ? "good" : d >= 1 ? "ok" : "bad";
-    const reply = ch.r || pick(c.react[q]);
-    const rmood = ch.rm || (q === "good" ? (ch.tone === "funny" ? "laugh" : rng() < .5 ? "love" : "happy") : q === "ok" ? "happy" : "meh");
+    const reply = ch.r || (d <= -3 && !guide ? Life.hurtLine() : pick(c.react[q]));
+    const rmood = ch.rm || (q === "good" ? (ch.tone === "funny" ? "laugh" : ch.tone === "flirty" ? "shy" : rng() < .5 ? "love" : "happy") : q === "ok" ? "happy" : d <= -3 ? "sad" : "meh");
     const g = guide ? { real: 0 } : gain(npc.id, d);
+    if (!guide) { Life.onChoice(npc, ch, d); if (ch.after) ch.after(); }
     if (!guide && q === "good" && ch.tone) { const kt = rel(npc.id).known.tones || (rel(npc.id).known.tones = []); if (!kt.includes(ch.tone)) kt.push(ch.tone); }
     if (window.Sfx) Sfx.play(q === "bad" ? "sad" : "blip");
     save();
@@ -1017,7 +1034,7 @@ function friendsView() {
       ${bust(n, state.npcLooks[n.id], lv >= 3 ? "love" : lv >= 1 ? "happy" : "neutral")}
       <div class="fbody">
         <div class="fname">${n.emoji} ${esc(n.name)} <span class="muted">· ${esc(n.role)}</span></div>
-        <div class="flevel">${L[lv].emoji} ${L[lv].name}${!r.met ? ` <span class="muted">· not met yet</span>` : ""}</div>
+        <div class="flevel">${Life.standLabel(n.id)}${!r.met ? ` <span class="muted">· not met yet</span>` : ""}</div>
         ${heartBar(n.id)}
         <div class="flikes"><span class="muted">Loves</span> ${known}${unknownCount > 0 ? `<span class="vchip ghost">${"?".repeat(Math.min(3, unknownCount))}</span>` : ""}
           <span class="muted">· drinks</span> ${r.known.drink ? Social.DRINKS[n.drink].emoji : "❔"}</div>
@@ -1073,7 +1090,7 @@ function openProfile(id) {
       <div class="pf-info">
         <h2>${n.emoji} ${esc(n.name)}</h2>
         <div class="muted">${esc(n.role)}</div>
-        <div class="pf-level">${L[lv].emoji} ${L[lv].name} <span class="muted">· ${r.aff}/100</span></div>
+        <div class="pf-level">${Life.standLabel(id)} · ${Life.persLabel(id)} <span class="muted">· ${r.aff}/100</span></div>
         ${heartBar(id)}
         <p class="pf-bio">${esc(c.bio || n.bio || "")}</p>
       </div>
@@ -1446,7 +1463,8 @@ function modal(inner, opts = {}) {
   closeModal(true);
   const wrap = document.createElement("div");
   wrap.className = "modal-back " + (opts.cls || "");
-  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${inner}</div>`;
+  const closable = !/nodismiss/.test(opts.cls || "");
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${/sheet|wide/.test(opts.cls || "") ? `<div class="m-handle"></div>` : ""}${closable ? `<button class="m-close" data-close aria-label="Close">✕</button>` : ""}${inner}</div>`;
   wrap.addEventListener("click", e => {
     if ((e.target === wrap && !wrap.classList.contains("nodismiss")) || e.target.closest("[data-close]")) return closeModal();
     const a = e.target.closest("[data-act]");
@@ -1464,12 +1482,18 @@ function closeModal(silent) {
 }
 
 /* ---------- effects ---------- */
-let toastT = null;
+const _toasts = [];
 function toast(msg) {
+  if (!msg) return;
+  _toasts.push(msg);
+  if (_toasts.length === 1) showToast();
+}
+function showToast() {
+  const msg = _toasts[0]; if (msg == null) return;
   let t = document.querySelector(".toast");
-  if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+  if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = msg; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+  setTimeout(() => { t.classList.remove("show"); setTimeout(() => { _toasts.shift(); showToast(); }, 260); }, Math.min(4200, 1800 + msg.length * 28));
 }
 function floatText(el, text, kind) {
   if (!el) return;
@@ -1645,6 +1669,8 @@ function townView() {
       </div>
       <div class="hud-r">
         <button class="hud-btn" data-act="tasks" aria-label="Tasks">📋${left + fav ? `<b>${left + fav}</b>` : ""}</button>
+        <button class="hud-btn" data-act="map" aria-label="Map">🗺️</button>
+        <button class="hud-btn" data-act="bag" aria-label="Bag">🎒</button>
         <button class="hud-btn" data-act="mail" aria-label="Mail">📬${unread() ? `<b>${unread()}</b>` : ""}</button>
         <button class="hud-btn hot" data-tab="studio" aria-label="Change outfit">👗</button>
       </div>
@@ -1687,12 +1713,13 @@ function mountTown() {
       prompt: n ? `🔔 ${esc(n.name)}` : "🔔", onTap: () => knockDoor(hs.owner) });
   });
   TownMap.props().forEach(pr => statics.push({ ...pr, cls: pr.cls || "prop" }));
+  Life.statics(TP).forEach(x => statics.push(x));
   statics.push({ id: "fountain", x: 730, y: 940, w: 200, h: 170, cls: "prop", html: TownMap.fountain() });
   const hd = doorPos("home");
-  statics.push({ id: "mailbox", x: hd.x + 110, y: hd.y - 12, w: 46, h: 70, cls: "mailbox", html: mailboxSVG(unread() > 0), reach: 60,
-    collider: { cx: hd.x + 110, cy: hd.y - 16, r: 9 }, prompt: `📬 Mailbox${unread() ? ` (${unread()})` : ""}`, onTap: openMail });
-  statics.push({ id: "board", x: 560, y: 690, w: 86, h: 84, cls: "board", html: boardSVG(), reach: 64,
-    collider: { x: 526, y: 674, w: 68, h: 12 }, prompt: "📋 Notice board", onTap: openTasks });
+  statics.push({ id: "mailbox", x: hd.x - 105, y: hd.y - 12, w: 46, h: 70, cls: "mailbox", html: mailboxSVG(unread() > 0), reach: 60,
+    collider: { cx: hd.x - 105, cy: hd.y - 16, r: 9 }, prompt: `📬 Mailbox${unread() ? ` (${unread()})` : ""}`, onTap: openMail });
+  statics.push({ id: "board", x: 730, y: 700, w: 86, h: 84, cls: "board", html: boardSVG(), reach: 64,
+    collider: { x: 696, y: 684, w: 68, h: 12 }, prompt: "📋 Notice board", onTap: openTasks });
   const stn = TP.station.door;
   statics.push({ id: "station", x: stn.x, y: stn.y, w: 1, h: 1, cls: "ghost", html: "", reach: 90, prompt: "🚉 Station",
     onTap: () => { toast("🚉 The little train toots hello. Next stop: anywhere."); markVisit("station"); } });
@@ -1711,9 +1738,9 @@ function mountTown() {
       wander: sp === "stroll" ? { points: roam } : { x: pos.x, y: pos.y, r: 80 }, speed: sp === "stroll" ? 66 : 44,
       prompt: `💬 ${esc(n.name)}`, onTap: () => openNpcSheet(id) });
   });
-  actors.push({ id: "mayor", kind: "mayor", x: 980, y: 455, color: Town.MAYOR.color, name: esc(Town.MAYOR.model.name),
+  actors.push({ id: "mayor", kind: "mayor", x: 1000, y: 458, color: Town.MAYOR.color, name: esc(Town.MAYOR.model.name),
     html: Avatar.renderAvatar(Town.MAYOR.model, Town.MAYOR.look, Town.MAYOR.items, { flat: true, mood: "happy" }),
-    wander: { x: 980, y: 455, r: 50 }, speed: 30, prompt: `💬 ${esc(Town.MAYOR.model.name)}`, onTap: openHall });
+    wander: { x: 1000, y: 458, r: 40 }, speed: 30, prompt: `💬 ${esc(Town.MAYOR.model.name)}`, onTap: openHall });
   const hangs = TownMap.MASCOT_HANGS;
   Object.keys(state.daily.mascots || {}).forEach((k, i) => {
     const [x, y] = hangs[(Mascots.keys.indexOf(k) * 2 + state.day) % hangs.length], m = Mascots.MASCOTS[k];
@@ -1721,10 +1748,10 @@ function mountTown() {
       html: Mascots.svg(k), wander: { x, y, r: 60 }, speed: k === "pebble" ? 6 : k === "chamomile" ? 10 : 26,
       prompt: `👋 ${m.name}`, onTap: () => openMascot(k) });
   });
-  TownMap.CARS.forEach(c => actors.push({ id: c.id, kind: "car", cls: "car-a", x: c.path[0][0] + Math.random() * 1600, y: c.path[0][1], keepPos: true,
+  TownMap.CARS.forEach(c => actors.push({ id: c.id, kind: "car", cls: "car-a", x: Math.min(c.path[0][0], c.path[1][0]) + Math.random() * Math.abs(c.path[1][0] - c.path[0][0]), y: c.path[0][1], keepPos: true,
     html: TownMap.carSVG(c.color), wander: { path: c.path }, speed: c.speed, name: "" }));
   const fid = state.daily.follower, fn = fid && npcById(fid);
-  OpenWorld.mount(root, {
+  fx.ow = OpenWorld.mount(root, {
     size: WORLD, groundHTML: TownMap.ground(state.weather), statics, colliders: TownMap.COLLIDERS, actors,
     player: { x: state.pos.x, y: state.pos.y, name: esc(state.player.name), html: Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" }) },
     follower: fn ? { id: fid, name: esc(fn.name), color: fn.color, prompt: `💬 ${esc(fn.name)}`,
@@ -1743,9 +1770,19 @@ function knockDoor(owner) {
   if (window.Sfx) Sfx.play("door");
   const here = state.present.includes(owner);
   const fr = window.I18N && I18N.lang === "fr";
-  const where = { cafe: fr ? "au café" : "at the café", plaza: fr ? "sur la place" : "at the plaza", park: fr ? "au parc" : "in the park", stroll: fr ? "en balade en ville" : "out walking around town" }[state.spots[owner]];
-  toast(here ? (fr ? `🔔 Personne ne répond… ${n.name} est ${where}.` : `🔔 Nobody answers… ${n.name} is ${where}.`)
-    : (fr ? `🔔 ${n.name} crie depuis la fenêtre : « Pas aujourd'hui, je suis occupé·e ! »` : `🔔 ${n.name} calls from the window: “Not today, I'm busy!”`));
+  const hs = TownMap.HOUSES.find(h => h.owner === owner);
+  const say = t => fx.ow && hs ? fx.ow.pop(hs.x + 62, hs.y - 96, t, 3200) : toast(t);
+  const parcel = state.errands && state.errands.list.find(e => e.type === "parcel" && e.to === owner && e.accepted && !e.done);
+  if (parcel && Life.takeBag("p:" + owner)) {
+    Life.event("noop", {}); parcel.done = false;
+    say(fr ? "📦 Colis déposé sur le paillasson !" : "📦 Parcel left on the doormat!");
+    setTimeout(() => { const e = parcel; e.done = true; state.petals += e.reward; if (e.from) gain(e.from, 6); gain(owner, 2); save(); toast(fr ? `✅ Course terminée ! +${e.reward} 🌸` : `✅ Errand done! +${e.reward} 🌸`); }, 600);
+    return;
+  }
+  const where = { cafe: fr ? "au café" : "at the café", plaza: fr ? "sur la place" : "at the plaza", park: fr ? "au parc" : "in the park", stroll: fr ? "en balade" : "out walking" }[state.spots[owner]];
+  if (rel(owner).aff < -30 && !here) return say(fr ? `😤 ${n.name} te voit… et tire les rideaux.` : `😤 ${n.name} sees it's you… and shuts the curtains.`);
+  say(here ? (fr ? `🔔 Personne… ${n.name} est ${where}.` : `🔔 No one's home… ${n.name} is ${where}.`)
+    : (fr ? `🔔 « Pas aujourd'hui, je suis occupé·e ! »` : `🔔 “Not today, I'm busy!”`));
 }
 function markVisit(k) {
   if (state.daily.visited.includes(k)) return;
@@ -1835,9 +1872,11 @@ function openTasks() {
       <p>${esc(Social.DAY_VIBE_LINES[state.dayVibe])} <b>${Style.VIBES[state.dayVibe].emoji} ${Style.VIBES[state.dayVibe].label}</b> outfits earn bonus love today.</p>
     </div>
     ${favoursList()}
+    ${Life.errandsHTML(false)}
     ${tasksCard()}
     <button class="btn ghost" data-close>Close</button>
   </div>`, { cls: "sheet" });
+  Life.wireErrands(document.querySelector(".modal"));
 }
 function tasksCard() {
   const v = Style.VIBES[state.dayVibe];
@@ -2045,7 +2084,7 @@ function homeView() {
     </div>
     <h2 class="sec">🎮 Extras</h2>
     <div class="extras">
-      <button class="xcard monster" data-act="world"><span>👹</span><b>Monster mode</b><small>Walk around… then unleash the beast</small></button>
+      <button class="xcard xmonster" data-act="world"><span>👹</span><b>Monster mode</b><small>Walk around… then unleash the beast</small></button>
       <button class="xcard" data-act="help"><span>💡</span><b>How to play</b><small>Quick guide</small></button>
       <button class="xcard" data-act="replayintro"><span>🚉</span><b>Replay arrival</b><small>Watch the intro again</small></button>
       <button class="xcard" data-act="lang"><span>${window.I18N && I18N.lang === "fr" ? "🇫🇷" : "🇬🇧"}</span><b>Language</b><small>${window.I18N && I18N.lang === "fr" ? "Français — tap for English" : "English — tap for French"}</small></button>
@@ -2213,7 +2252,7 @@ function checkTasks() {
   Town.STARTER.forEach(t => {
     if (!state.starterDone.includes(t.id) && t.check(ctx)) { state.starterDone.push(t.id); state.petals += t.reward; msgs.push(`${t.text} +${t.reward} 🌸`); }
   });
-  if (msgs.length) { save(); setTimeout(() => toast("✅ " + msgs.join(" · ")), 900); }
+  if (msgs.length) { save(); setTimeout(() => msgs.forEach(m => toast("✅ " + m)), 900); if (window.Sfx) Sfx.play("coin"); }
 }
 
 /* ===================================================================
@@ -2321,10 +2360,12 @@ function act(el, e) {
     case "world": state.tab = "world"; save(); return render();
     case "help": return showIntro();
     case "replayintro": state.introDone = false; save(); return render();
+    case "shift": return MiniGames.startShift();
     case "resetfriends": return confirmBox("Restart all friendships?", "Hearts, stories, memories and days reset. Your clothes and looks stay.", "Restart", () => {
       state.npcs.forEach(n => { state.rel[n.id] = freshRel(); });
       state.memories = []; state.day = 0; state.prevSig = null; startDay(); save(); render(); toast("Fresh start ☀️");
     });
+    default: if (window.Life) Life.act(a, el, e);
   }
 }
 function wire() {
@@ -2352,5 +2393,6 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 load();
 if (window.I18N) I18N.start();
 render();
+if (Life.inJail()) Life.showJail();
 if (state._packToast) { delete state._packToast; save(); setTimeout(() => toast("📦 A parcel from Petal & Thread! 15 new pieces are in your closet."), 1200); }
 window._jc = { get state() { return state; }, save, render, reset: () => { localStorage.removeItem(STORE_KEY); location.reload(); } };

@@ -84,7 +84,10 @@
     const blocked = (x, y) => {
       if (x < 24 || x > W - 24 || y < 90 || y > H - 40) return true;
       for (const c of colliders) {
-        if (c.r != null) { if (Math.hypot((x - c.cx) / (c.sx || 1), (y - c.cy) / (c.sy || 1)) < c.r + R) return true; }
+        if (c.r != null) {
+          if (c.gap && x > c.gap[0] + 6 && x < c.gap[1] - 6 && y >= c.gapY) continue;   // e.g. a pier over water
+          if (Math.hypot((x - c.cx) / (c.sx || 1), (y - c.cy) / (c.sy || 1)) < c.r + R) return true;
+        }
         else if (x > c.x - R && x < c.x + c.w + R && y > c.y - R * .5 && y < c.y + c.h + R * .5) return true;
       }
       return false;
@@ -266,7 +269,14 @@
       clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), ms);
     };
 
+    const pop = (x, y, text, ms = 2800) => {
+      const d = document.createElement("div"); d.className = "ow-pop"; d.textContent = text;
+      d.style.left = x + "px"; d.style.top = y + "px"; d.style.zIndex = 9000;
+      entsEl.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+      setTimeout(() => { d.classList.remove("on"); setTimeout(() => d.remove(), 300); }, ms);
+    };
     cur = {
+      pop,
       destroy() {
         alive = false; cancelAnimationFrame(raf); ro.disconnect();
         window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey);
