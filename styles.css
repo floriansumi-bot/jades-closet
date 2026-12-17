@@ -1310,3 +1310,18 @@ button.bagitem:hover { transform: translateY(-2px); border-color: var(--pink-2);
 .fld input { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); font-size: 17px; }
 .r-pet { position: absolute; bottom: 4%; left: calc(18% + var(--i) * 24%); border: 0; background: none; cursor: pointer; z-index: 4; display: grid; justify-items: center; }
 .r-pet span { font-size: 11px; font-weight: 800; background: rgba(255,255,255,.85); border-radius: 99px; padding: 1px 8px; color: var(--ink); }
+
+button.daypill { border: 0; font: inherit; cursor: pointer; }
+.dp-time { font-weight: 800; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 12px 0; }
+.cal-d { aspect-ratio: 1; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; position: relative; }
+.cal-d b { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--ink-soft); } .cal-d span { font-size: 18px; margin-top: 6px; }
+.cal-d.past { opacity: .45; } .cal-d.ev { background: #fff7e0; border-color: #ffd98a; }
+.cal-d.today { border: 2.5px solid var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); } .cal-d.today b { color: var(--pink-deep); }
+.cal-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.cal-list li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: #fff; border-radius: 14px; border: 1.5px solid var(--line); }
+.cal-list li.past { opacity: .45; } .cal-list li.today { border-color: var(--pink); background: var(--pink-soft); }
+.cal-list .ce { font-size: 24px; } .cal-list small { display: block; color: var(--ink-soft); font-weight: 700; font-size: 12px; } .cal-list em { font-size: 11px; font-weight: 800; color: var(--pink-deep); white-space: nowrap; }
+@media (max-width: 460px) { .dp-day { display: inline !important; font-size: 11px; } .dp-vibe { display: none; } }
+
+@media (max-width: 460px) { .brand h1 { display: none; } }

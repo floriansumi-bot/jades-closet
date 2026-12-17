@@ -86,6 +86,7 @@
   const skillLv = k => lvOf(st().skills[k].xp);
   function addXp(k, n) {
     const s = st().skills[k], before = lvOf(s.xp);
+    if ((k === "fishing" && todayEvent() === 18) || (k === "bowling" && todayEvent() === 7)) n *= 2;
     s.xp += Math.max(0, Math.round(n));
     const after = lvOf(s.xp);
     if (after > before) {
@@ -346,6 +347,7 @@
     let total = 0;
     keys.forEach(k => { const x = info(k); let n = Math.min(bag()[k] || 0, max); total += n * x.price; takeBag(k, n); });
     if (!total) return;
+    if (todayEvent() === 3) total = Math.round(total * 1.25);
     state.petals += total; sfx("coin"); event("sell", { petals: total }); save();
     toast(T(`💰 Sold for ${total} 🌸`, `💰 Vendu pour ${total} 🌸`));
   }
@@ -677,6 +679,33 @@
     document.querySelectorAll("[data-dinner]").forEach(b => b.onclick = () => { closeModal(true); goOnDate(npcById(b.dataset.dinner), "bistro"); });
   }
 
+  /* ============================ CALENDAR ============================ */
+  const MONTHS = [["Spring", "Printemps", "🌷"], ["Summer", "Été", "☀️"], ["Autumn", "Automne", "🍂"], ["Winter", "Hiver", "❄️"]];
+  const EVENTS = {
+    3: ["🧺", "Market Day", "Jour de marché", "Fish and dishes sell for +25% at the plaza market.", "Poissons et plats se vendent +25 % au marché."],
+    7: ["🎳", "League Night", "Soirée de ligue", "Double bowling XP at Starlight Lanes.", "XP de bowling doublée à Starlight Lanes."],
+    10: ["🌷", "Flower Fair", "Foire aux fleurs", "Sora fills the plaza with blooms. Bouquets are half price.", "Sora remplit la place de fleurs. Bouquets à moitié prix."],
+    14: ["🎬", "Premiere Night", "Soirée d'avant-première", "A new film at the Moonbeam — friends love being invited.", "Nouveau film au Moonbeam — les amis adorent être invités."],
+    18: ["🎣", "Fishing Derby", "Concours de pêche", "Old Hugo's derby at Lake Lumi. Double fishing XP.", "Le concours du vieux Hugo au lac Lumi. XP de pêche doublée."],
+    21: ["👗", "Fashion Night", "Nuit de la mode", "Valentina judges the plaza runway. Style bonuses are doubled.", "Valentina juge le défilé de la place. Bonus de style doublés."],
+    25: ["🏮", "Lantern Workshop", "Atelier lanternes", "The village makes paper lanterns for the festival.", "Le village fabrique des lanternes en papier pour la fête."],
+    28: ["🌕", "Moonlight Festival", "Fête du Clair de lune", "Lanterns on Lake Lumi, music, food stalls — the whole village comes.", "Lanternes sur le lac Lumi, musique, stands — tout le village vient."],
+  };
+  const dom = () => ((state.day - 1) % 28) + 1;
+  const month = () => Math.floor((state.day - 1) / 28) % 4;
+  const year = () => Math.floor((state.day - 1) / 112) + 1;
+  const dateStr = () => `${dom()} ${T(MONTHS[month()][0], MONTHS[month()][1])}`;
+  const todayEvent = () => EVENTS[dom()] ? dom() : 0;
+  function openCalendar() {
+    const m = MONTHS[month()], d = dom();
+    const cells = Array.from({ length: 28 }, (_, i) => { const n = i + 1, e = EVENTS[n];
+      return `<div class="cal-d ${n === d ? "today" : n < d ? "past" : ""} ${e ? "ev" : ""}"><b>${n}</b>${e ? `<span>${e[0]}</span>` : ""}</div>`; }).join("");
+    const list = Object.entries(EVENTS).map(([n, e]) => `<li class="${+n < d ? "past" : +n === d ? "today" : ""}"><span class="ce">${e[0]}</span><div class="grow"><b>${n} · ${T(e[1], e[2])}</b><small>${T(e[3], e[4])}</small></div>${+n === d ? `<em>${T("today!", "aujourd'hui !")}</em>` : +n > d ? `<em>${T("in", "dans")} ${n - d} ${T("d", "j")}</em>` : ""}</li>`).join("");
+    modal(`<div class="calendar"><h2>${m[2]} ${T(m[0], m[1])} · ${T("Year", "An")} ${year()}</h2>
+      <p class="muted small">${T("Day", "Jour")} ${state.day} ${T("in Petalbrook", "à Petalbrook")} · <span class="js-clock">${clockStr()}</span> · ${T("a full day lasts 20 minutes — sleep at home to start the next one", "une journée dure 20 minutes — dors chez toi pour passer à la suivante")}</p>
+      <div class="cal-grid">${cells}</div><h3>${T("Village events this month", "Événements du village ce mois-ci")}</h3><ul class="cal-list">${list}</ul></div>`, { cls: "sheet" });
+  }
+
   /* ============================ MAP ============================ */
   function openMap() {
     const W = TownMap.W, H = TownMap.H, P = Town.PLACES, TP = TownMap.PLACES;
@@ -718,6 +747,7 @@
     const id = el.dataset.id;
     if (a === "bag") { openBag(); return true; }
     if (a === "map") { openMap(); return true; }
+    if (a === "calendar") { openCalendar(); return true; }
     if (a === "pets") { Pets.openCare(); return true; }
     if (a === "zoom") { const z = state.zoom === .7 ? 1 : .7; state.zoom = z; save(); if (fx.ow) fx.ow.setZoom(z); return true; }
     if (a === "lgift") { openGift(id); return true; }
@@ -726,7 +756,7 @@
     return false;
   }
 
-  window.Life = { openMap, ensure, PERS, persLabel, pers, standing, standLabel, onGain, coldHello, coldGreet, hurtLine, decorateTalk, toneValue, onChoice,
+  window.Life = { openCalendar, dateStr, todayEvent, EVENTS, openMap, ensure, PERS, persLabel, pers, standing, standLabel, onGain, coldHello, coldGreet, hurtLine, decorateTalk, toneValue, onChoice,
     gossipBeat, openBag, openGift, give, openMarket, fish, statics, errandsHTML, wireErrands, dailyErrands, event, addXp, skillLv, lvOf,
     sheetExtras, act, addBag, takeBag, info, inJail, showJail, steal, dateAsk, wantsToAsk, goOnDate, RECIPES, GOODS, DATES, bagList };
 })();

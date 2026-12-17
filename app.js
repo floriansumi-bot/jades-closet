@@ -233,7 +233,7 @@ function load() {
       ensureFields(state);
       if (!state.daily.tasks.length) assignDaily();
       const L = window.I18N ? I18N.lang : "en";
-      if (state.lang && state.lang !== L) relocalise();
+      if ((state.lang || "en") !== L) relocalise();
       state.lang = L;
       return;
     }
@@ -244,9 +244,11 @@ function load() {
   } catch (e) { console.warn("load failed", e); }
   state = defaultState(null);
   startDay();
+  state.lang = window.I18N ? I18N.lang : "en";
   save();
 }
 function relocalise() {
+  state.npcs.forEach(n => { const c = Social.CAST[n.id]; if (c) n.role = c.role; });
   Object.values(state.daily.requests || {}).forEach(r => {
     r.line = r.type === "vibe" ? pick(Social.REQUEST_LINES.vibe).replace(/\{v\}/g, Style.VIBES[r.want].label.toLowerCase())
       : pick(Social.REQUEST_LINES.drink).replace(/\{d\}/g, Social.DRINKS[r.want].label.toLowerCase());
@@ -283,7 +285,7 @@ const baristaId = () => (state.npcs.find(n => n.barista) || state.npcs[0] || {})
  * =================================================================== */
 function startDay() {
   state.day += 1;
-  const month = new Date().getMonth();
+  const month = [3, 6, 9, 0][Math.floor((state.day - 1) / 28) % 4];   // the in-game season decides the weather
   const wx = month <= 1 || month === 11 ? ["snow", "snow", "sun", "sun", "rain"]
     : month <= 4 ? ["petals", "petals", "sun", "sun", "rain"] : month <= 7 ? ["sun", "sun", "sun", "rain", "petals"] : ["sun", "rain", "rain", "sun", "petals"];
   state.weather = pick(wx);
@@ -365,7 +367,7 @@ function endDay() {
 }
 function nextDay() {
   state.prevSig = state.todaySig;
-  startDay(); state.playerAt = "home"; state.pos = doorPos("home"); save(); closeModal();
+  startDay(); state.clock = 7 * 60; state.playerAt = "home"; state.pos = doorPos("home"); save(); closeModal();
   state.tab = "home"; render();
   toast(`☀️ Day ${state.day}: it's a ${Style.VIBES[state.dayVibe].label.toLowerCase()} kind of day`);
 }
@@ -586,10 +588,10 @@ function header() {
   return `<header class="topbar">
     <div class="brand"><span class="logo">🌸</span><h1>Jade's Closet</h1></div>
     <div class="petals" title="Petals — Petalbrook's currency">🌸 <b>${state.petals}</b></div>
-    <div class="daypill" title="Today's weather and vibe — dress for it for bonus love and petals">
+    <button class="daypill" data-act="calendar" title="Calendar">
       <span class="dp-wx">${WEATHER[state.weather].emoji}</span>
-      <span class="dp-day">Day ${state.day}</span><span class="dp-vibe" style="--vc:${v.color}">${v.emoji} ${v.label} day</span>
-    </div>
+      <span class="dp-day">📅 ${window.Life ? Life.dateStr() : "Day " + state.day}</span><span class="dp-time js-clock">${clockStr()}</span><span class="dp-vibe" style="--vc:${v.color}">${v.emoji} ${v.label} day</span>
+    </button>
   </header>`;
 }
 function nav() {
@@ -730,7 +732,7 @@ function cafeView() {
   }).join("");
   const me = `<div class="person me">
       <div class="pfig">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
-      <div class="ptag"><span class="pname">⭐ You</span></div></div>`;
+      <div class="ptag"><span class="pname">⭐ ${window.I18N && I18N.lang === "fr" ? "Toi" : "You"}</span></div></div>`;
   const barista = npcById(b);
   const vibeLine = barista ? `<b>${esc(barista.name)}:</b> “${esc(Social.DAY_VIBE_LINES[state.dayVibe])}”` : esc(Social.DAY_VIBE_LINES[state.dayVibe]);
 
@@ -1660,8 +1662,26 @@ const WEATHER = {
 };
 const WORLD = { w: TownMap.W, h: TownMap.H };
 const doorPos = k => { const p = TownMap.PLACES[k]; return { x: p.door.x, y: p.door.y + (p.kind === "spot" ? 0 : 34) }; };
-const timeOfDay = () => { const h = new Date().getHours(); return h >= 20 || h < 6 ? "night" : h >= 17 ? "dusk" : h < 8 ? "morning" : "day"; };
-const clockStr = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+/* game clock: a full day-night cycle lasts 20 real minutes (1.2 game-minutes per second) */
+const gameMin = () => ((state.clock == null ? 480 : state.clock) % 1440 + 1440) % 1440;
+const timeOfDay = () => { const h = gameMin() / 60; return h >= 20 || h < 6 ? "night" : h >= 17.5 ? "dusk" : h < 8 ? "morning" : "day"; };
+const clockStr = () => { const m = Math.floor(gameMin()); return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60 - m % 60 % 10).padStart(2, "0")}`; };
+let _clockReal = Date.now(), _clockPhase = null;
+setInterval(() => {
+  if (typeof state === "undefined" || !state || !state.introDone) { _clockReal = Date.now(); return; }
+  const now = Date.now(), dt = Math.min(30, (now - _clockReal) / 1000); _clockReal = now;
+  if (document.hidden || document.querySelector(".vn, .mg, .jail")) return;        // time pauses during scenes & mini-games
+  state.clock = (gameMin() + dt * 1.2) % 1440;
+  document.querySelectorAll(".js-clock").forEach(e => { e.textContent = clockStr(); });
+  const ph = timeOfDay();
+  if (_clockPhase && ph !== _clockPhase) {
+    const l = document.querySelector(".ow-light"); if (l) l.className = "ow-light " + ph;
+    const fr = window.I18N && I18N.lang === "fr";
+    toast({ night: fr ? "🌙 La nuit tombe sur Petalbrook." : "🌙 Night falls over Petalbrook.", dusk: fr ? "🌇 Le soleil se couche." : "🌇 The sun is setting.", morning: fr ? "🌅 Un nouveau matin." : "🌅 A new morning.", day: fr ? "☀️ La journée commence." : "☀️ The day is in full swing." }[ph]);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  _clockPhase = ph;
+}, 2000);
 const currentTopVibe = () => { const sh = Style.vibeShares(Style.outfitVibes(state.outfit, itemsMap())); return sh.length ? sh[0][0] : null; };
 const unread = () => state.mail.filter(m => !m.read).length;
 
@@ -1672,7 +1692,7 @@ function townView() {
     <div id="ow-root" class="ow"></div>
     <div class="ow-hud">
       <div class="hud-l">
-        <span class="hud-chip">${{ night: "🌙", dusk: "🌇", morning: "🌅", day: "🕘" }[timeOfDay()]} ${clockStr()}</span>
+        <span class="hud-chip">${{ night: "🌙", dusk: "🌇", morning: "🌅", day: "🕘" }[timeOfDay()]} <span class="js-clock">${clockStr()}</span></span>
         <span class="hud-chip">${WEATHER[state.weather].emoji} ${WEATHER[state.weather].label}</span>
       </div>
       <div class="hud-r">
