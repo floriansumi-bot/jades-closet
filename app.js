@@ -7,13 +7,13 @@ const OLD_KEYS = ["dressingRoom.v3", "dressingRoom.v2"];
 
 /* ---------- catalogue ---------- */
 const CATEGORIES = {
-  top:       { label: "Tops",    icon: "👚", slot: "top",       subtypes: ["tshirt", "tank", "cami", "blouse", "longsleeve", "sweater", "sailor", "hoodie", "wrap", "ruffle"] },
-  bottom:    { label: "Bottoms", icon: "👖", slot: "bottom",    subtypes: ["pants", "jeans", "leggings", "skirt", "pleated", "shorts", "wide"] },
-  dress:     { label: "Dresses", icon: "👗", slot: "dress",     subtypes: ["dress", "maxi", "gown", "frilly", "pinafore"] },
-  outerwear: { label: "Layers",  icon: "🧥", slot: "outerwear", subtypes: ["jacket", "cardigan", "coat", "kimono"] },
-  shoes:     { label: "Shoes",   icon: "👟", slot: "shoes",     subtypes: ["sneakers", "flats", "boots", "heels", "sandals", "platforms", "loafers"] },
-  headwear:  { label: "Hats",    icon: "👒", slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf", "beret", "bucket", "clips"] },
-  accessory: { label: "Extras",  icon: "💍", slot: "accessory", subtypes: ["necklace", "earrings", "scarf", "glasses", "belt", "bag", "socks"] },
+  top:       { label: "Tops",    icon: "👚", slot: "top",       subtypes: ["tshirt", "graphic", "tank", "cami", "blouse", "polo", "longsleeve", "turtleneck", "sweater", "knitvest", "sailor", "hoodie", "jersey", "wrap", "ruffle"] },
+  bottom:    { label: "Bottoms", icon: "👖", slot: "bottom",    subtypes: ["pants", "jeans", "cargo", "joggers", "leggings", "skirt", "pleated", "midi", "shorts", "wide", "culottes"] },
+  dress:     { label: "Dresses", icon: "👗", slot: "dress",     subtypes: ["dress", "shirtdress", "knitdress", "maxi", "gown", "frilly", "pinafore", "yukata"] },
+  outerwear: { label: "Layers",  icon: "🧥", slot: "outerwear", subtypes: ["jacket", "blazer", "bomber", "varsity", "puffer", "cardigan", "coat", "trench", "kimono"] },
+  shoes:     { label: "Shoes",   icon: "👟", slot: "shoes",     subtypes: ["sneakers", "hightops", "flats", "boots", "heels", "mules", "sandals", "geta", "platforms", "loafers"] },
+  headwear:  { label: "Hats",    icon: "👒", slot: "headwear",  subtypes: ["hat", "beanie", "cap", "headband", "headscarf", "beret", "bucket", "clips", "bandana", "kanzashi", "ears"] },
+  accessory: { label: "Extras",  icon: "💍", slot: "accessory", subtypes: ["necklace", "pearls", "chain", "earrings", "scarf", "glasses", "headphones", "belt", "bag", "socks"] },
 };
 const SLOT_ORDER = ["headwear", "top", "dress", "outerwear", "bottom", "shoes", "accessory"];
 const SEASONS = ["all", "spring", "summer", "fall", "winter"];
@@ -24,10 +24,9 @@ const SWATCHES = ["#e57373", "#f06292", "#ba68c8", "#9575cd", "#7986cb", "#64b5f
   "#a1887f", "#90a4ae", "#ffffff", "#cfd8dc", "#546e7a", "#37474f", "#212121"];
 const SKINS = ["#ffe0c4", "#f3c9a0", "#e0ac80", "#c68863", "#a06a44", "#7a4a2b"];
 const HAIRS = ["#3b2f2a", "#5b3a29", "#8a5a2b", "#c69a4c", "#e0c08a", "#222222",
-  "#7a3b2e", "#b8554a", "#9b8579", "#d98ab0", "#8e7cc3", "#cfcfcf"];
-const HAIR_STYLES = ["long", "wavy", "curtain", "hime", "wolf", "twintails", "halfup", "bob", "pixie", "bun", "pony",
-  "spacebuns", "braids", "curly", "afro", "headscarf",
-  "shortmasc", "fade", "quiff", "curlymasc", "manbun", "buzz"];
+  "#7a3b2e", "#b8554a", "#9b8579", "#d98ab0", "#8e7cc3", "#cfcfcf", "#f2d6e4", "#9fc4e8", "#6fbfa8", "#3a3f6a"];
+const HAIR_TIPS = ["none", "#ff8fbf", "#c9b4ff", "#7fb6ff", "#7ed6a0", "#ffd34f", "#f0f0f0", "#c0392b"];
+const HAIR_STYLES = (window.Avatar && Avatar.HAIR_ALL) || ["long"];
 const EYES = ["#4a3b42", "#5b3a29", "#3b5a3b", "#3b5a7a", "#6b6b6b"];
 const BODY_TYPES = ["fem", "masc"];
 const FACIAL_HAIR = ["none", "stubble", "moustache", "beard"];
@@ -346,8 +345,8 @@ function assignDaily() {
   });
   state.daily = { tasks: ids, done: [], talked: 0, treated: 0, complimented: 0, visited: [], placedToday: 0, lookSaved: false,
     outScore: 0, topVibe: null, sigs: [], best: 0, patted: 0, pats: [], mascots, requests, favours: 0, follower: null, walked: [] };
-  const idx = Town.BOUTIQUE.map((_, k) => k).sort(() => rng() - .5).slice(0, 6);
-  state.boutique = { stock: idx, sold: [] };
+  if (window.Wardrobe) Wardrobe.restock();
+  else { const idx = Town.BOUTIQUE.map((_, k) => k).sort(() => rng() - .5).slice(0, 6); state.boutique = { stock: idx, sold: [] }; }
 }
 
 function endDay() {
@@ -1328,7 +1327,7 @@ function openCharModal(id, hooks = {}) {
   const isMe = id === "me";
   const isNew = id === "new";
   const target = isMe ? state.player : isNew ? null : npcById(id);
-  const base = target || customNpc({ skin: pick(SKINS), bodyType: rng() < .7 ? "fem" : "masc", hairStyle: pick(HAIR_STYLES.slice(0, 12)),
+  const base = target || customNpc({ skin: pick(SKINS), bodyType: rng() < .7 ? "fem" : "masc", hairStyle: pick(HAIR_STYLES.slice(0, 30)),
     hairColor: pick(HAIRS), eyes: pick(EYES), facialHair: "none", makeup: { lip: pick(LIP_COLORS), lashes: true } }, "");
   const draft = JSON.parse(JSON.stringify(base));
   draft.makeup = draft.makeup || {};
@@ -1350,10 +1349,19 @@ function openCharModal(id, hooks = {}) {
         <div class="swatches">${SKINS.map(c => sw(c, draft.skin === c, "skin")).join("")}</div>
       </div>
     </div>
-    <label>Hair style</label>
-    <div class="chips scrollchips">${HAIR_STYLES.map(s => `<button type="button" class="chip ${draft.hairStyle === s ? "on" : ""}" data-hs="${s}">${s}</button>`).join("")}</div>
+    <label>Hair style <span class="muted">· ${HAIR_STYLES.length}</span></label>
+    <div class="hairgroups">${(Avatar.HAIR_GROUPS || [["All", "Tous", HAIR_STYLES]]).map(([en, frn, keys]) => `<div class="hg"><small>${window.I18N && I18N.lang === "fr" ? frn : en}</small>
+      <div class="chips">${keys.map(s => `<button type="button" class="chip ${draft.hairStyle === s ? "on" : ""}" data-hs="${s}">${Avatar.hairLabel ? Avatar.hairLabel(s, window.I18N && I18N.lang === "fr") : s}</button>`).join("")}</div></div>`).join("")}</div>
     <label>Hair colour</label>
     <div class="swatches">${HAIRS.map(c => sw(c, draft.hairColor === c, "hair")).join("")}</div>
+    <div class="row2">
+      <div><label>Dip-dye ends</label><div class="swatches">${HAIR_TIPS.map(c => sw(c, (draft.hairTip || "none") === c, "tip")).join("")}</div></div>
+      <div><label>Front streak</label><div class="swatches">${HAIR_TIPS.map(c => sw(c, (draft.hairStreak || "none") === c, "streak")).join("")}</div></div>
+    </div>
+    <label>Eye shape</label>
+    <div class="chips">${(Avatar.EYE_SHAPES || ["round"]).map(e => `<button type="button" class="chip ${(draft.eyeShape || "round") === e ? "on" : ""}" data-es="${e}">${{ round: "◕ round", doe: "🦌 doe", cat: "🐱 cat-eye", sleepy: "😌 sleepy" }[e]}</button>`).join("")}
+      <button type="button" class="chip ${draft.freckles ? "on" : ""}" data-fx="freckles">freckles</button>
+      <button type="button" class="chip ${draft.mole ? "on" : ""}" data-fx="mole">beauty mark</button></div>
     <div class="row2">
       <div><label>Eyes</label><div class="swatches">${EYES.map(c => sw(c, draft.eyes === c, "eyes")).join("")}</div></div>
       <div><label>Facial hair</label><div class="chips">${FACIAL_HAIR.map(f => `<button type="button" class="chip ${(draft.facialHair || "none") === f ? "on" : ""}" data-fh="${f}">${f}</button>`).join("")}</div></div>
@@ -1394,6 +1402,10 @@ function openCharModal(id, hooks = {}) {
   bind("[data-skin]", b => draft.skin = b.dataset.skin);
   bind("[data-hs]", b => draft.hairStyle = b.dataset.hs);
   bind("[data-hair]", b => draft.hairColor = b.dataset.hair);
+  bind("[data-tip]", b => draft.hairTip = b.dataset.tip === "none" ? null : b.dataset.tip);
+  bind("[data-streak]", b => draft.hairStreak = b.dataset.streak === "none" ? null : b.dataset.streak);
+  bind("[data-es]", b => draft.eyeShape = b.dataset.es);
+  document.querySelectorAll(".modal [data-fx]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.fx; draft[k] = !draft[k]; b.classList.toggle("on"); draw(); }));
   bind("[data-eyes]", b => draft.eyes = b.dataset.eyes);
   bind("[data-fh]", b => draft.facialHair = b.dataset.fh);
   bind("[data-lip]", b => mk.lip = b.dataset.lip);
@@ -1681,6 +1693,7 @@ setInterval(() => {
   const ph = timeOfDay();
   if (_clockPhase && ph !== _clockPhase) {
     const l = document.querySelector(".ow-light"); if (l) l.className = "ow-light " + ph;
+    if (window.Wardrobe && (ph === "day" || ph === "dusk")) Wardrobe.drop();
     if (window.Routine) { Routine.apply(); if ((state.tab === "town" || state.tab === "cafe") && !document.querySelector(".modal-back")) setTimeout(render, 50); }
     const fr = window.I18N && I18N.lang === "fr";
     toast({ night: fr ? "🌙 La nuit tombe sur Petalbrook." : "🌙 Night falls over Petalbrook.", dusk: fr ? "🌇 Le soleil se couche." : "🌇 The sun is setting.", morning: fr ? "🌅 Un nouveau matin." : "🌅 A new morning.", day: fr ? "☀️ La journée commence." : "☀️ The day is in full swing." }[ph]);
@@ -2213,6 +2226,7 @@ function boutiqueItem(k) {
   return { id: "shop-" + k, name, category, subtype, color, pattern, season };
 }
 function openBoutique() {
+  if (window.Wardrobe) return Wardrobe.openBoutique();
   const tiles = state.boutique.stock.map(k => {
     const it = boutiqueItem(k), price = Town.clothPrice(it.category), sold = state.boutique.sold.includes(k);
     const owned = state.items.some(i => i.name === it.name);
@@ -2230,7 +2244,7 @@ function openBoutique() {
   </div>`, { cls: "wide" });
 }
 function buyCloth(k) {
-  const it = boutiqueItem(k), price = Town.clothPrice(it.category);
+  const it = boutiqueItem(k), price = window.Wardrobe ? Wardrobe.price(k) : Town.clothPrice(it.category);
   if (state.petals < price || state.boutique.sold.includes(k)) return;
   state.petals -= price; state.boutique.sold.push(k);
   const item = { ...it, id: uid("it"), status: "clean", favorite: false, timesWorn: 0, lastWorn: null, photo: null, notes: "" };

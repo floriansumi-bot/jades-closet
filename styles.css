@@ -1413,3 +1413,15 @@ body:not(:has(.town-ow)) .toast { max-width: min(92vw, 420px); }
 /* town toasts sit below the HUD chips, between the button columns */
 body:has(.town-ow) .toast { top: calc(150px + env(safe-area-inset-top)); }
 @media (min-width: 900px) { body:has(.town-ow) .toast { top: calc(170px + env(safe-area-inset-top)); } }
+
+/* boutique gold frames & hair groups */
+.shopitem { position: relative; }
+.shopitem.gold { border: 2.5px solid #e8c766 !important; box-shadow: 0 0 0 3px rgba(232,199,102,.25), 0 8px 22px rgba(212,175,55,.25) !important; background: linear-gradient(180deg, #fffaf0, #fff) !important; }
+.shopitem.gold.limited { background: linear-gradient(160deg, #fff6d6, #fff 55%, #fff3c4) !important; animation: goldglow 2.4s ease-in-out infinite; }
+@keyframes goldglow { 50% { box-shadow: 0 0 0 4px rgba(232,199,102,.45), 0 10px 28px rgba(212,175,55,.45); } }
+.shopitem .ribbon { position: absolute; top: 8px; left: 8px; z-index: 2; font-size: 10px; font-weight: 900; letter-spacing: .5px; color: #6b4b00; background: linear-gradient(90deg, #ffe58a, #e8c766); padding: 3px 8px; border-radius: 99px; box-shadow: 0 2px 6px rgba(212,175,55,.4); }
+.shopitem .buyrow { display: flex; gap: 6px; justify-content: center; }
+.hairgroups { display: grid; gap: 8px; max-height: 230px; overflow-y: auto; padding: 6px; border-radius: 14px; background: #faf5fb; overscroll-behavior: contain; }
+.hairgroups .hg small { display: block; font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-soft); margin: 2px 0 4px; }
+.hairgroups .chips { flex-wrap: wrap; }
+.hairgroups .chip { font-size: 12px; padding: 6px 10px; }

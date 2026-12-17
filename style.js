@@ -29,7 +29,14 @@
     pleated: { cute: 1.1, chic: .5, sporty: .2 }, wide: { chic: 1, boho: .6 }, pinafore: { cute: 1.4, boho: .3 }, frilly: { cute: 2.1 },
     kimono: { boho: 1.2, chic: .5 }, platforms: { edgy: .8, cute: .6 }, loafers: { chic: 1, cute: .6 },
     beret: { chic: 1, cute: .5 }, bucket: { sporty: .6, edgy: .4, cute: .3 }, clips: { cute: 1.4 }, socks: { cute: 1, sporty: .3 },
-    necklace: { glam: 1, chic: .5 }, earrings: { glam: 1.5 }, scarf: { cozy: 1, boho: .5 },
+    necklace: { glam: 1, chic: .5 },
+    turtleneck: { chic: 1.4, cozy: .6 }, polo: { sporty: .8, chic: .7 }, knitvest: { cute: .8, chic: .6, cozy: .4 }, jersey: { sporty: 1.6, edgy: .4 }, graphic: { edgy: .8, sporty: .6, cozy: .3 },
+    cargo: { edgy: 1, sporty: .7 }, joggers: { sporty: 1.2, cozy: 1 }, midi: { chic: 1.3, boho: .4 }, culottes: { chic: 1, boho: .6 },
+    yukata: { boho: .8, cute: .6, chic: .4 }, shirtdress: { chic: 1.2, boho: .4 }, knitdress: { cozy: 1.2, chic: .7 },
+    blazer: { chic: 2 }, trench: { chic: 1.8, cozy: .3 }, puffer: { cozy: 1.3, sporty: .6, edgy: .3 }, bomber: { edgy: 1.2, sporty: .5 }, varsity: { sporty: 1.2, cute: .4, edgy: .4 },
+    hightops: { sporty: 1, edgy: .8 }, mules: { chic: 1.3, glam: .4 }, geta: { boho: 1, cute: .4 },
+    bandana: { edgy: .8, boho: .6 }, kanzashi: { cute: .8, chic: .6, glam: .3 }, ears: { cute: 1.8 },
+    pearls: { glam: 1, chic: 1 }, chain: { edgy: 1.2, glam: .5 }, headphones: { sporty: .6, edgy: .6, cozy: .3 }, earrings: { glam: 1.5 }, scarf: { cozy: 1, boho: .5 },
     glasses: { chic: 1, edgy: .3 }, belt: { chic: 1 }, bag: { chic: .5, boho: .5 },
   };
   const PATTERN = { floral: { boho: 1, cute: .5 }, dots: { cute: 1 }, plaid: { edgy: .5, cozy: .5 }, stripes: { chic: .5, sporty: .3 } };
