@@ -1368,3 +1368,48 @@ button.daypill { border: 0; font: inherit; cursor: pointer; }
 
 .stars-h i { font-style: normal; color: currentColor; opacity: .22; } .stars-h i.on { opacity: 1; color: #ffb800; }
 .th-stars .stars-h i { color: #fff; opacity: .45; } .th-stars .stars-h i.on { color: #ffcf3a; opacity: 1; }
+
+/* =====================================================================
+ * UI POLISH 2 — HUD, tabs, map legend, home actions, toasts
+ * ===================================================================== */
+.music-btn { display: none !important; }
+.ow-hud .hud-l { left: 10px; right: 72px; top: 10px; max-width: none; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hud-chip.clockchip { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.hud-chip.clockchip i { width: 1px; height: 12px; background: rgba(58,35,72,.2); }
+.hud-chip.quest { max-width: 100%; }
+.ow-hud .hud-r { gap: 8px; }
+.hud-btn { width: 50px; height: 50px; display: grid; place-items: center; padding: 0; font-size: 22px; line-height: 1; cursor: pointer; transition: transform .15s; }
+.hud-btn:active { transform: scale(.92); }
+.hud-btn.more { font-size: 26px; font-weight: 900; color: var(--ink-soft); }
+.ow-hud.more .hud-btn.more { background: var(--ink); color: #fff; }
+.hud-morewrap { position: relative; }
+.hud-tray { position: absolute; right: 58px; top: 0; display: flex; gap: 6px; padding: 5px; border-radius: 18px; background: rgba(255,255,255,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm); opacity: 0; transform: translateX(14px) scale(.96); pointer-events: none; transition: .2s cubic-bezier(.3,1.4,.5,1); }
+.ow-hud.more .hud-tray { opacity: 1; transform: none; pointer-events: auto; }
+.hud-btn.sm { width: 42px; height: 42px; border-radius: 13px; font-size: 19px; box-shadow: 0 2px 0 #ead9ef; }
+.hud-btn.sm.on { background: #fff3c4; box-shadow: 0 2px 0 #ffd98a; }
+.hud-btn b { pointer-events: none; }
+/* toasts: keep clear of the HUD columns */
+.toast { max-width: min(calc(100vw - 150px), 420px); }
+body:not(:has(.town-ow)) .toast { max-width: min(92vw, 420px); }
+/* tab bars: always fit, never scroll */
+.stabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; overflow: visible; gap: 4px; }
+.stab { min-width: 0; padding: 8px 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+@media (max-width: 400px) { .stab { font-size: 11px; padding: 7px 2px; letter-spacing: -.1px; } }
+/* map */
+.mm-pin { padding: 3px 5px; border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; transform: translate(-50%, -50%); }
+.mm-pin:hover { transform: translate(-50%, -50%) scale(1.15); }
+.mm-house small { font-size: 7.5px; }
+.mm-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.mm-legend button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 800; font-size: 12.5px; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mm-legend button span { font-size: 17px; flex: none; }
+/* home action bar: equal buttons, one row */
+.home-btns { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; width: 100%; }
+.home-btns .btn { padding: 10px 6px !important; font-size: 13px; white-space: nowrap; justify-content: center; }
+.home-head { flex-wrap: wrap; gap: 10px; }
+/* sheets: consistent heading spacing */
+.modal h2 { padding-right: 40px; }
+.modal .m-close { z-index: 5; }
+/* town toasts sit below the HUD chips, between the button columns */
+body:has(.town-ow) .toast { top: calc(150px + env(safe-area-inset-top)); }
+@media (min-width: 900px) { body:has(.town-ow) .toast { top: calc(170px + env(safe-area-inset-top)); } }

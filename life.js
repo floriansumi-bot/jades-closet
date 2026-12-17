@@ -719,11 +719,12 @@
     const pct = (x, y) => `left:${x / W * 100}%;top:${y / H * 100}%`;
     modal(`<div class="mapsheet"><h2>🗺️ ${T("Petalbrook", "Petalbrook")}</h2><p class="muted small">${T("Tap a place to go there.", "Touche un lieu pour y aller.")}</p>
       <div class="minimap">${TownMap.ground(state.weather)}
-        ${houses.map(([x, y, e, nm]) => `<span class="mm-house" style="${pct(x, y)}" title="${esc(nm)}">🏡<small>${esc(nm)}</small></span>`).join("")}
-        ${pins.map(([k, e, l]) => { const d = TP[k].door; return `<button class="mm-pin" data-go="${k}" style="${pct(d.x, d.y)}"><span>${e}</span><small>${esc(l)}</small></button>`; }).join("")}
+        ${houses.map(([x, y, e, nm]) => `<span class="mm-house" style="${pct(x, y)}" title="${esc(nm)}">🏡<small>${esc(nm.split(" ").pop())}</small></span>`).join("")}
+        ${pins.map(([k, e, l]) => { const d = TP[k].door; return `<button class="mm-pin" data-go="${k}" style="${pct(d.x, d.y)}" title="${esc(l)}"><span>${e}</span></button>`; }).join("")}
         ${people.map(([x, y, n]) => `<span class="mm-npc" style="${pct(x, y)};--pc:${n.color}">${esc(n.name[0])}</span>`).join("")}
         <span class="mm-me" style="${pct(state.pos.x, state.pos.y)}">⭐</span>
-      </div></div>`, { cls: "wide mapmodal" });
+      </div>
+      <div class="mm-legend">${pins.map(([k, e, l]) => `<button data-go="${k}"><span>${e}</span>${esc(l)}</button>`).join("")}</div></div>`, { cls: "wide mapmodal" });
     document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
       const k = b.dataset.go, d = TP[k].door;
       closeModal(true);

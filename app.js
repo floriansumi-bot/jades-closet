@@ -1698,17 +1698,25 @@ function townView() {
     <div id="ow-root" class="ow"></div>
     <div class="ow-hud">
       <div class="hud-l">
-        <span class="hud-chip">${{ night: "🌙", dusk: "🌇", morning: "🌅", day: "🕘" }[timeOfDay()]} <span class="js-clock">${clockStr()}</span></span>
-        <span class="hud-chip">${WEATHER[state.weather].emoji} ${WEATHER[state.weather].label}</span>
+        <span class="hud-chip clockchip">${{ night: "🌙", dusk: "🌇", morning: "🌅", day: "☀️" }[timeOfDay()]} <span class="js-clock">${clockStr()}</span><i></i>${WEATHER[state.weather].emoji}</span>
         ${window.Story ? Story.hudChip() : ""}
       </div>
       <div class="hud-r">
         <button class="hud-btn" data-act="tasks" aria-label="Tasks">📋${left + fav ? `<b>${left + fav}</b>` : ""}</button>
-        <button class="hud-btn" data-act="map" aria-label="Map">🗺️</button>
-        <button class="hud-btn" data-act="zoom" aria-label="Zoom">🔍</button>
         <button class="hud-btn" data-act="bag" aria-label="Bag">🎒</button>
-        <button class="hud-btn" data-act="mail" aria-label="Mail">📬${unread() ? `<b>${unread()}</b>` : ""}</button>
+        <button class="hud-btn" data-act="map" aria-label="Map">🗺️</button>
         <button class="hud-btn hot" data-tab="studio" aria-label="Change outfit">👗</button>
+        <div class="hud-morewrap">
+          <button class="hud-btn more" data-act="hudmore" aria-label="More">⋯${unread() ? `<b>${unread()}</b>` : ""}</button>
+          <div class="hud-tray">
+            <button class="hud-btn sm" data-act="zoom" aria-label="Zoom">🔍</button>
+            <button class="hud-btn sm" data-act="mail" aria-label="Mail">📬${unread() ? `<b>${unread()}</b>` : ""}</button>
+            <button class="hud-btn sm" data-act="quest" aria-label="Story">📜</button>
+            ${state.pets && state.pets.length ? `<button class="hud-btn sm" data-act="pets" aria-label="Pets">🐾</button>` : ""}
+            <button class="hud-btn sm ${document.querySelector(".music-btn.playing") ? "on" : ""}" data-act="music" aria-label="Music">🎵</button>
+            <button class="hud-btn sm ${state.sound !== false ? "on" : ""}" data-act="sound" aria-label="Sound">${state.sound !== false ? "🔊" : "🔇"}</button>
+          </div>
+        </div>
       </div>
       ${state.day <= 2 ? `<div class="hud-hint">Drag anywhere to walk · tap a place to go there</div>` : ""}
     </div>
@@ -2103,7 +2111,7 @@ function homeView() {
         <button class="btn" data-act="mail">📬${unread() ? ` <b class="cnt">${unread()}</b>` : ""}</button>
         <button class="btn ${decor ? "primary" : ""}" data-act="decor">${decor ? "✓ Done" : "🎨 Decorate"}</button>
         ${state.pets && state.pets.length ? `<button class="btn" data-act="pets">🐾</button>` : ""}
-        <button class="btn" data-act="sleep">🛏️ Sleep</button>
+        <button class="btn" data-act="sleep">🛏️ ${window.I18N && I18N.lang === "fr" ? "Dormir" : "Sleep"}</button>
       </div>
     </div>
     <div class="room ${decor ? "decor" : ""} lvl-${H.level}" style="--wall:${Town.WALLS[H.wall].css};--floor:${Town.FLOORS[H.floor].css};--cols:${L.cols};--rows:${L.rows};--wslots:${L.wall}">
@@ -2379,8 +2387,9 @@ function act(el, e) {
     case "walk": return startWalk(id);
     case "bye": return endWalk(id);
     case "lang": save(); return I18N.set(I18N.lang === "fr" ? "en" : "fr");
-    case "music": { const b = document.querySelector(".music-btn"); if (b) b.click(); return; }
-    case "sound": state.sound = state.sound === false; save(); return render();
+    case "music": { const b = document.querySelector(".music-btn"); if (b) b.click(); if (el.closest(".hud-tray")) el.classList.toggle("on", !!document.querySelector(".music-btn.playing")); return; }
+    case "sound": state.sound = state.sound === false; save(); if (el.closest(".hud-tray")) { el.classList.toggle("on", state.sound !== false); el.textContent = state.sound !== false ? "🔊" : "🔇"; return; } return render();
+    case "hudmore": { const h = el.closest(".ow-hud"); if (h) h.classList.toggle("more"); return; }
     case "mayor": return openHall();
     case "buycloth": return buyCloth(+el.dataset.k);
     case "buyfurni": return buyFurni(el.dataset.f);
