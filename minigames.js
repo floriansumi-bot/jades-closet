@@ -22,13 +22,15 @@
   };
   const FOODS = { chop: ["🍓", "🥬", "🍞", "🥝", "🍅"], stir: ["🥣"], pour: ["🥛", "🍯", "🍫"], toast: ["🍞", "🥞", "🥚"], decorate: ["🍰"] };
 
+  let combo = 0;
   function runStep(kind, area, done) {
     const [ico, en, fr, hen, hfr] = STEP[kind];
     area.innerHTML = `<div class="step-head"><span>${ico}</span><b>${T(en, fr)}</b><small>${T(hen, hfr)}</small></div><div class="step-play step-${kind}"></div><div class="tbar"><i></i></div>`;
     const play = area.querySelector(".step-play"), tbar = area.querySelector(".tbar i");
     let over = false, raf, t0 = performance.now();
     const finish = score => { if (over) return; over = true; cancelAnimationFrame(raf); play.classList.add("fin");
-      area.insertAdjacentHTML("beforeend", `<div class="step-score s${score > .85 ? 3 : score > .55 ? 2 : score > .2 ? 1 : 0}">${score > .85 ? T("Perfect!", "Parfait !") : score > .55 ? T("Nice!", "Bien !") : score > .2 ? T("Okay…", "Bof…") : T("Oops!", "Oups !")}</div>`);
+      combo = score > .85 ? combo + 1 : 0;
+      area.insertAdjacentHTML("beforeend", `<div class="step-score s${score > .85 ? 3 : score > .55 ? 2 : score > .2 ? 1 : 0}">${score > .85 ? T("Perfect!", "Parfait !") : score > .55 ? T("Nice!", "Bien !") : score > .2 ? T("Okay…", "Bof…") : T("Oops!", "Oups !")}${combo >= 2 ? `<small>🔥 ${T("combo", "combo")} ×${combo}</small>` : ""}</div>`);
       sfx(score > .55 ? "blip" : "sad"); setTimeout(() => done(score), 750); };
     const timer = (secs, onEnd) => { const tick = t => { const k = (t - t0) / 1000 / secs; tbar.style.width = Math.max(0, 100 - k * 100) + "%"; if (k >= 1) return onEnd(); if (!over) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
 
@@ -228,7 +230,8 @@
       btn.textContent = { aim: T("🎯 Lock aim", "🎯 Viser"), power: T("💪 Set power", "💪 Force"), curve: T("🌀 Set spin & roll!", "🌀 Effet & lancer !") }[p] || "";
       if (!human && p === "aim") aiRoll();
     };
-    const resetBall = () => { ball = { x: 50, y: 575, vx: 0, vy: 0, moving: false, gutter: false }; };
+    const trail = [];
+    const resetBall = () => { ball = { x: 50, y: 575, vx: 0, vy: 0, moving: false, gutter: false }; trail.length = 0; };
     resetBall();
     const roll = (ax, pw, cu) => {
       aim = ax; power = pw; curve = cu;
@@ -261,7 +264,7 @@
       void prevInFrame; void fIdx;
       const left = pins.filter(p => !p.gone).length;
       const strike = knocked === 10 && standingBefore === 10, spare = left === 0 && !strike;
-      if (strike) { say("STRIKE! ⚡", 1600); sfx("levelup"); if (!P.me) rivalSay(T("Watch and learn! 😎", "Regarde et apprends ! 😎")); else if (friend) rivalSay(pick([T("No WAY!", "C'est PAS possible !"), T("Okay, show-off! 😆", "Ok, frimeur·se ! 😆")])); }
+      if (strike) { say("STRIKE! ⚡", 1600); sfx("levelup"); const lw = ov.querySelector(".lane-wrap"); lw.classList.remove("boom"); void lw.offsetWidth; lw.classList.add("boom"); if (!P.me) rivalSay(T("Watch and learn! 😎", "Regarde et apprends ! 😎")); else if (friend) rivalSay(pick([T("No WAY!", "C'est PAS possible !"), T("Okay, show-off! 😆", "Ok, frimeur·se ! 😆")])); }
       else if (spare) { say("SPARE! ✨"); sfx("chime"); }
       else if (knocked === 0) { say(T("Gutter… 😅", "Gouttière… 😅")); if (friend && P.me) rivalSay(pick([T("Ooh, unlucky!", "Oh, pas de chance !"), T("Ha! I mean— so sorry. 😏", "Ha ! Enfin— désolé·e. 😏")])); }
       else say(`${knocked} ${T("pins", "quilles")}`);
@@ -362,6 +365,9 @@
         if (p.down) { g.rotate(p.a); g.fillStyle = "#fff"; g.beginPath(); g.ellipse(0, 0, PR * .9, PR * 2, 0, 0, 7); g.fill(); g.fillStyle = "#ff3b5c"; g.fillRect(-PR * .9, -PR * .3, PR * 1.8, PR * .5); }
         else { g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.arc(.8, 1.2, PR, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, PR, 0, 7); g.fill(); g.strokeStyle = "#ff3b5c"; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, PR * .55, 0, 7); g.stroke(); }
         g.restore(); });
+      // trail
+      if (ball && ball.moving) { trail.push([ball.x, ball.y]); if (trail.length > 14) trail.shift(); }
+      trail.forEach(([x, y], i) => { g.fillStyle = `rgba(155,123,255,${i / trail.length * .35})`; g.beginPath(); g.arc(x, y, BR * (.4 + i / trail.length * .6), 0, 7); g.fill(); });
       // ball
       if (ball) { g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(ball.x + 1, ball.y + 2, BR, 0, 7); g.fill();
         const bg = g.createRadialGradient(ball.x - 2, ball.y - 2, 1, ball.x, ball.y, BR); bg.addColorStop(0, "#c9b8ff"); bg.addColorStop(1, "#5b3dd6");
@@ -382,5 +388,5 @@
     if (friend) rivalSay(pick([T("Prepare to lose! 😄", "Prépare-toi à perdre ! 😄"), T("Loser buys boba!", "Le perdant paie le boba !")]));
   }
 
-  window.MiniGames = { runStep, startShift, openBowling, playBowling, scoreFrames, frameDone };
+  window.MiniGames = { combo: () => combo, runStep, startShift, openBowling, playBowling, scoreFrames, frameDone };
 })();

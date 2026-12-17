@@ -84,7 +84,9 @@
     ov.innerHTML = `
       <div class="mg-top"><div class="mg-title">🎣 ${T("Glimmer Reel", "Glimmer Reel")} · ${o.spot === "lake" ? T("Lake Lumi", "Lac Lumi") : T("Willow Park pond", "Étang du parc")}</div>
         <button class="mg-x" aria-label="${T("Stop fishing", "Arrêter")}">✕</button></div>
-      <div class="fish-water"><div class="ripples"></div><div class="bobber"></div><div class="fish-shadow"></div><div class="line"></div></div>
+      <div class="fish-water"><div class="ripples"></div><div class="fish-sprite"></div><div class="splash"></div><div class="bobber"></div><div class="fish-shadow"></div><div class="line"></div>
+        <svg class="rod" viewBox="0 0 200 300" preserveAspectRatio="none"><path d="M196,300 L110,40" stroke="#6b4a3a" stroke-width="7" stroke-linecap="round"/><path d="M196,300 L170,222" stroke="#2b2b2b" stroke-width="10" stroke-linecap="round"/><circle cx="172" cy="236" r="10" fill="#c9ccd2" stroke="#3f2a3a" stroke-width="3"/></svg>
+        <div class="streak"></div></div>
       <div class="mg-panel">
         <div class="mg-msg"></div>
         <div class="meter cast"><i class="fill"></i></div>
@@ -119,6 +121,9 @@
         nibbles = Array.from({ length: Math.floor(Math.random() * 3) }, () => t0 + Math.random() * (wait - 500));
       }
       if (p === "reel") {
+        const sz = .55 + Math.min(1, (sp.size[1] || 30) / 120) * .7;
+        sprite.innerHTML = fishSVG(sp, Math.round(110 * sz)); sprite.classList.add("on");
+        const sp_ = $(".splash"); sp_.classList.remove("go"); void sp_.offsetWidth; sp_.classList.add("go");
         msg(T("<b>Hold</b> to reel · <b>release</b> to ease off", "<b>Maintiens</b> pour mouliner · <b>relâche</b> pour détendre"), T("Keep the needle in the green", "Garde l'aiguille dans le vert"));
         act.textContent = T("🌀 Hold to reel", "🌀 Maintenir");
         tension = 45; prog = 25; zoneC = 55;
@@ -126,19 +131,24 @@
     };
     setPhase("cast");
 
-    const bob = $(".bobber"), shadow = $(".fish-shadow"), water = $(".fish-water");
+    const bob = $(".bobber"), shadow = $(".fish-shadow"), water = $(".fish-water"), sprite = $(".fish-sprite");
+    let streak = 0;
     const fail = text => {
-      phase = "done"; ov.dataset.phase = "done";
+      phase = "done"; ov.dataset.phase = "done"; streak = 0; sprite.classList.remove("on"); $(".streak").textContent = "";
       msg(text); act.textContent = T("🎣 Try again", "🎣 Réessayer"); if (window.Sfx) Sfx.play("sad");
       o.onMiss && o.onMiss();
     };
     const success = () => {
       phase = "done"; ov.dataset.phase = "caught";
       const size = Math.round(sp.size[0] + Math.random() * (sp.size[1] - sp.size[0]));
-      const res = o.onCatch ? o.onCatch(sp, size) : {};
+      sprite.classList.remove("on");
+      if (!sp.junk) streak += 1;
+      const res = o.onCatch ? o.onCatch(sp, size, streak) : {};
+      $(".streak").textContent = streak >= 2 ? `🔥 ×${streak}` : "";
       if (window.Sfx) Sfx.play(sp.junk ? "blip" : "chime");
       $(".mg-msg").innerHTML = `<div class="catch-card ${sp.junk ? "junk" : ""}">${res.isNew ? `<span class="new">${T("NEW!", "NOUVEAU !")}</span>` : ""}
         <div class="cc-fish">${fishSVG(sp, 150)}</div><b>${name(sp)}</b><small>${size} cm · ${sp.price} 🌸${res.xp ? ` · +${res.xp} XP` : ""}</small></div>`;
+      if (res.record) $(".mg-msg .catch-card").insertAdjacentHTML("beforeend", `<em class="rec">📏 ${T("New size record!", "Nouveau record de taille !")}</em>`);
       $(".mg-sub").textContent = res.levelUp ? T(`⭐ Fishing level ${res.levelUp}! New fish can bite now.`, `⭐ Pêche niveau ${res.levelUp} ! De nouveaux poissons mordent.`) : "";
       act.textContent = T("🎣 Cast again", "🎣 Relancer");
     };
@@ -201,7 +211,10 @@
         $(".tension .needle").style.left = tension + "%";
         $(".tension").classList.toggle("danger", tension > 90);
         $(".progress i").style.width = Math.max(0, prog) + "%";
-        shadow.style.setProperty("--x", (50 + Math.sin(el * (1.4 + d * 2)) * 28) + "%");
+        const fx_ = 50 + Math.sin(el * (1.4 + d * 2)) * 28 + surge * .15;
+        shadow.style.setProperty("--x", fx_ + "%");
+        sprite.style.left = fx_ + "%"; sprite.style.top = (78 - prog * .3) + "%";
+        sprite.style.transform = `translate(-50%,-50%) scaleX(${Math.cos(el * (1.4 + d * 2)) > 0 ? 1 : -1}) rotate(${surge * .2}deg)`;
         water.classList.toggle("tense", tension > 80);
         if (tension >= 100) fail(T("Snap! The line broke. 💥", "Clac ! La ligne a cassé. 💥"));
         else if (prog <= 0) fail(T("It wriggled free… 🐟💨", "Il s'est libéré… 🐟💨"));

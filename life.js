@@ -357,15 +357,15 @@
     const night = ["night", "dusk"].includes(timeOfDay());
     let caught = 0;
     Fishing.start({ spot, level: skillLv("fishing"), weather: state.weather, night,
-      onCatch: (sp, size) => {
+      onCatch: (sp, size, streak = 0) => {
         const key = "f:" + sp.id; addBag(key);
-        let isNew = false;
-        if (!sp.junk) { const d = state.fishdex[sp.id] || (isNew = true, state.fishdex[sp.id] = { n: 0, best: 0 }); d.n++; d.best = Math.max(d.best, size); }
-        const xp = sp.junk ? 2 : 6 + Math.round(sp.price / 4) + (isNew ? 10 : 0);
+        let isNew = false, record = false;
+        if (!sp.junk) { const d = state.fishdex[sp.id] || (isNew = true, state.fishdex[sp.id] = { n: 0, best: 0 }); record = !isNew && size > d.best; d.n++; d.best = Math.max(d.best, size); }
+        const xp = sp.junk ? 2 : 6 + Math.round(sp.price / 4) + (isNew ? 10 : 0) + (record ? 5 : 0) + Math.min(10, Math.max(0, streak - 1) * 2);
         const up = addXp("fishing", xp); caught++;
         event("catch", { sp: sp.id });
         save();
-        return { isNew, xp, levelUp: up };
+        return { isNew, record, xp, levelUp: up };
       },
       onClose: () => { render(); } });
   }
@@ -448,12 +448,19 @@
 
   /* ============================ THIEVING ============================ */
   let jailTimer = 0;
+  const FERRO = { name: "Ferro", skin: "#e0ac80", bodyType: "masc", hairStyle: "buzz", hairColor: "#bfbfbf", eyes: "#5b3a29", facialHair: "moustache", makeup: {} };
+  const CLERK = { name: "Clerk", skin: "#f3c9a0", bodyType: "fem", hairStyle: "bob", hairColor: "#3b2f2a", eyes: "#3b5a7a", facialHair: "none", makeup: { lip: "#e84a7f", lashes: true } };
+  function ownerFig(id, name) {
+    const n = id && npcById(id), m = n || (/Ferro/.test(name) ? FERRO : CLERK);
+    const look = n ? state.npcLooks[id] : {};
+    return `<div class="ofig">${Avatar.renderAvatar(m, look || {}, itemsMap(), { crop: "bust", mood: "neutral", blink: false })}<span class="alert">!</span></div>`;
+  }
   function steal({ value, owner, ownerId, item, onSuccess }) {
     const lv = skillLv("thieving");
     const ov = document.createElement("div");
     ov.className = "mg steal in";
     ov.innerHTML = `<div class="mg-top"><div class="mg-title">🤏 ${T("Sticky Fingers", "Doigts de fée")} · ${esc(item)}</div><button class="mg-x">✕</button></div>
-      <div class="steal-stage"><div class="owner"><div class="eyes"><i></i><i></i></div><div class="o-name">${esc(owner)}</div><div class="o-state"></div></div>
+      <div class="steal-stage"><div class="owner">${ownerFig(ownerId, owner)}<div class="o-name">${esc(owner)}</div><div class="o-state"></div></div>
         <div class="loot">${esc(item.split(" ")[0])}</div><div class="hand">🤚</div></div>
       <div class="mg-panel"><div class="mg-msg">${T("<b>Hold</b> to reach while they're not looking. Let go when they turn!", "<b>Maintiens</b> pour tendre la main quand on ne te regarde pas. Lâche quand on se retourne !")}</div>
         <div class="reel-row"><span>${T("Grab", "Prise")}</span><div class="progress"><i></i></div></div>
@@ -632,7 +639,7 @@
       prompt: `🕯️ Le Petit Bistro`, onEnter: openBistro });
     const venue = (k, look, prompt, fn, w = 250) => { const d = TP[k].door; out.push({ id: "b-" + k, x: d.x, y: d.y + 8, w, h: w * 284 / 256, cls: "bld", html: TownMap.shop(look),
       collider: { x: d.x - w * .45, y: d.y - w * .5, w: w * .9, h: w * .5 - 4 }, door: { x: d.x, y: d.y + 34 }, reach: 58, prompt, onEnter: fn }); };
-    venue("cinema", { color: "#3a2a5a", roof: "#c0392b", awning: "#ffd34f", sign: "Moonbeam Cinema", emoji: "🎬", winA: "🎞️", winB: "🍿", floors: 2, door: "#c0392b" }, "🎬 Moonbeam Cinema", openCinema, 270);
+    venue("cinema", { color: "#3a2a5a", roof: "#c0392b", awning: "#ffd34f", sign: "Moonbeam Cinema", emoji: "🎬", winA: "🎞️", winB: "🍿", floors: 2, door: "#c0392b" }, "🎬 Moonbeam Cinema", () => (window.Cinema ? Cinema.open() : openCinema()), 270);
     venue("library", { color: "#e6edf7", roof: "#4f7fbf", sign: T("Library", "Bibliothèque"), emoji: "📚", floors: 2, style: "hall", door: "#3f5f8f" }, T("📚 Library", "📚 Bibliothèque"), openLibrary, 250);
     venue("petshop", { color: "#fff1d6", roof: "#f0a43b", awning: "#7ed6a0", sign: "Paws & Whiskers", emoji: "🐾", winA: "🐶", winB: "🐱", floors: 1, door: "#f0a43b" }, "🐾 Paws & Whiskers", () => Pets.openShop(), 250);
     const pier = TP.pier.door;
