@@ -163,7 +163,7 @@ function freshRel() { return { aff: 0, ch: 0, met: false, known: { vibes: [], di
 function defaultState(old) {
   const items = old && old.items ? old.items.concat(packItems()) : seedItems().concat(packItems());
   const looks = old && old.savedOutfits ? old.savedOutfits : seedLooks(items);
-  const seeds = seedAppearances();
+  const seeds = { ...seedAppearances(), ...(window.Villagers ? Villagers.seeds : {}) };
   let npcs;
   if (old && Array.isArray(old.models) && old.models.length) {
     npcs = old.models.map(m => Social.CAST[m.id]
@@ -215,7 +215,12 @@ function ensureFields(s) {
   if (s.daily && !s.daily.requests) { s.daily.requests = {}; s.daily.favours = 0; s.daily.follower = null; s.daily.walked = []; }
   if (s.daily && !s.daily.sigs) { s.daily.sigs = s.visited && s.todaySig ? [s.todaySig] : []; s.daily.best = s.daily.outScore || 0; s.daily.patted = 0; s.daily.pats = []; s.daily.mascots = {}; }
   if (s.tab === "me") s.tab = "home";
+  if (window.Villagers && s.npcs) {
+    Villagers.ids.forEach(id => { if (!s.npcs.some(n => n.id === id)) { s.npcs.push(npcFromCast(id, Villagers.seeds[id])); if (s.rel && !s.rel[id]) s.rel[id] = freshRel(); } });
+    s.npcs.forEach(n => { const c = Social.CAST[n.id]; if (c) { n.role = c.role; if (!n.tones) n.tones = { ...c.tones }; } });
+  }
   if (window.Life) Life.ensure(s);
+  if (window.Pets) Pets.ensure(s);
 }
 
 function load() {
@@ -286,7 +291,7 @@ function startDay() {
   state.dayVibe = rng() < .6 ? pick(vibeBias) : pick(Style.VIBE_KEYS);
   const b = baristaId();
   const others = state.npcs.filter(n => n.id !== b).map(n => n.id);
-  let present = others.filter(() => rng() < .72);
+  let present = others.filter(() => rng() < (others.length > 8 ? .6 : .72));
   while (present.length < Math.min(2, others.length)) {
     const extra = pick(others.filter(id => !present.includes(id))); if (!extra) break; present.push(extra);
   }
@@ -302,7 +307,9 @@ function startDay() {
   });
   // where everyone hangs out today
   state.spots = {};
-  state.present.forEach(id => { state.spots[id] = id === b ? "cafe" : pick(["cafe", "plaza", "park", "stroll"]); });
+  state.present.forEach(id => { state.spots[id] = id === b ? "cafe" : pick(["cafe", "plaza", "park", "stroll", "stroll", "lake", "east", "east"]); });
+  const inCafe = state.present.filter(id => state.spots[id] === "cafe" && id !== b);
+  inCafe.slice(3).forEach(id => { state.spots[id] = "stroll"; });
   ["plaza", "park"].forEach(sp => {                       // open-air spots hold 4 people max
     const at = state.present.filter(id => state.spots[id] === sp);
     at.slice(Town.SPOTS[sp].length).forEach(id => { state.spots[id] = "cafe"; });
@@ -312,6 +319,7 @@ function startDay() {
   state.npcs.forEach(n => { rel(n.id).t = {}; });
   state.visited = false;
   deliverMail();
+  if (window.Pets) Pets.newDay();
 }
 
 function assignDaily() {
@@ -1670,6 +1678,7 @@ function townView() {
       <div class="hud-r">
         <button class="hud-btn" data-act="tasks" aria-label="Tasks">📋${left + fav ? `<b>${left + fav}</b>` : ""}</button>
         <button class="hud-btn" data-act="map" aria-label="Map">🗺️</button>
+        <button class="hud-btn" data-act="zoom" aria-label="Zoom">🔍</button>
         <button class="hud-btn" data-act="bag" aria-label="Bag">🎒</button>
         <button class="hud-btn" data-act="mail" aria-label="Mail">📬${unread() ? `<b>${unread()}</b>` : ""}</button>
         <button class="hud-btn hot" data-tab="studio" aria-label="Change outfit">👗</button>
@@ -1728,7 +1737,7 @@ function mountTown() {
   const roam = TownMap.ROAM.map(([x, y]) => ({ x, y }));
   state.present.forEach(id => {
     const sp = state.spots[id], n = npcById(id);
-    if (!n || id === state.daily.follower || !["plaza", "park", "stroll"].includes(sp)) return;
+    if (!n || id === state.daily.follower || !["plaza", "park", "stroll", "lake", "east"].includes(sp)) return;
     const atSpot = state.present.filter(x => state.spots[x] === sp);
     const i = atSpot.indexOf(id);
     const pos = sp === "stroll" ? pick(roam) : (() => { const [x, y] = TownMap.SPOTS[sp][i % TownMap.SPOTS[sp].length]; return { x, y }; })();
@@ -1754,6 +1763,8 @@ function mountTown() {
   fx.ow = OpenWorld.mount(root, {
     size: WORLD, groundHTML: TownMap.ground(state.weather), statics, colliders: TownMap.COLLIDERS, actors,
     player: { x: state.pos.x, y: state.pos.y, name: esc(state.player.name), html: Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" }) },
+    zoom: state.zoom || 1, pet: window.Pets ? Pets.followerSpec() : null,
+    onPet: () => { const t = Pets.petTap(); if (t && fx.ow) { const p = fx.ow.player(); fx.ow.pop(p.x + 50, p.y - 40, t, 1800); } if (window.Sfx) Sfx.play("squeak"); },
     follower: fn ? { id: fid, name: esc(fn.name), color: fn.color, prompt: `💬 ${esc(fn.name)}`,
       html: Avatar.renderAvatar(fn, state.npcLooks[fid], map, { flat: true, mood: "happy", drink: state.npcDrinks[fid] }) } : null,
     onActor: openNpcSheet,
@@ -2059,6 +2070,7 @@ function homeView() {
         <button class="btn primary" data-act="leave" data-place="home">🚪 Outside</button>
         <button class="btn" data-act="mail">📬${unread() ? ` <b class="cnt">${unread()}</b>` : ""}</button>
         <button class="btn ${decor ? "primary" : ""}" data-act="decor">${decor ? "✓ Done" : "🎨 Decorate"}</button>
+        ${state.pets && state.pets.length ? `<button class="btn" data-act="pets">🐾</button>` : ""}
         <button class="btn" data-act="sleep">🛏️ Sleep</button>
       </div>
     </div>
@@ -2066,6 +2078,7 @@ function homeView() {
       <div class="r-wall"><div class="r-wslots">${wall}</div><div class="r-base"></div></div>
       <div class="r-floor"><div class="r-grid">${floor.join("")}</div></div>
       <button class="r-wardrobe" data-tab="studio" title="Wardrobe — change outfit"><span>🚪</span><b>Wardrobe</b></button>
+      ${window.Pets ? Pets.roomHTML() : ""}
       <div class="r-me">${Avatar.renderAvatar(state.player, state.outfit, map, { flat: true, mood: "happy" })}</div>
     </div>
     ${tray}

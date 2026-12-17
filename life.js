@@ -20,6 +20,7 @@
     dreamy: ["🌸", "Dreamy", "Rêveuse"], sassy: ["💅", "Sassy", "Piquante"], cheerful: ["☀️", "Cheerful", "Joyeuse"],
     peppy: ["⚡", "Peppy", "Pétillante"], calm: ["🌿", "Calm", "Posé"], kind: ["💛", "Kind", "Gentil·le"],
   };
+  if (window.Villagers) Object.assign(PERS, Villagers.pers);
   const pers = id => PERS[id] || { k: "kind", sass: -3, gossip: 0, romance: 1, date: "cafe" };
   const persLabel = id => { const p = PK[pers(id).k]; return `${p[0]} ${T(p[1], p[2])}`; };
 
@@ -28,6 +29,8 @@
     m3: { m1: .5, m2: .5, m4: .5, m5: 1 }, m4: { m1: .5, m2: -1, m3: .5, m5: .5 }, m5: { m1: 1, m2: 0, m3: 1, m4: .5 } };
 
   const GOODS = {
+    petfood: ["🥫", "Pet food", "Nourriture pour animaux", 4, ["petfood"]],
+    pettreat: ["🦴", "Pet treat", "Friandise pour animaux", 8, ["petfood"]],
     bouquet: ["💐", "Wildflower bouquet", "Bouquet sauvage", 14, ["flowers", "pretty"]],
     cookies: ["🍪", "Honey cookies", "Biscuits au miel", 8, ["food", "sweet"]],
     candle: ["🕯️", "Fig candle", "Bougie à la figue", 16, ["cozy"]],
@@ -63,6 +66,7 @@
     _: { love: [], like: ["sweet", "flowers", "pretty"], dislike: [], hate: ["junk"] },
   };
 
+  if (window.Villagers) Object.assign(TASTE, Villagers.taste);
   const SKILLS = { fishing: ["🎣", "Fishing", "Pêche"], cooking: ["🍳", "Cooking", "Cuisine"], bowling: ["🎳", "Bowling", "Bowling"], thieving: ["🤏", "Thieving", "Larcin"] };
   const XPT = [0, 30, 80, 150, 240, 350, 480, 640, 830, 1050];
   const lvOf = xp => { let l = 1; XPT.forEach((t, i) => { if (xp >= t) l = i + 1; }); return l; };
@@ -315,7 +319,7 @@
   }
 
   /* ============================ MARKET ============================ */
-  const MARKET_STOCK = () => { const k = Object.keys(GOODS); const sh = k.slice().sort((a, b) => ((a.charCodeAt(0) * 31 + state.day * 7) % 13) - ((b.charCodeAt(1) * 17 + state.day * 3) % 13)); return sh.slice(0, 8); };
+  const MARKET_STOCK = () => { const k = Object.keys(GOODS).filter(x => !x.startsWith('pet')); const sh = k.slice().sort((a, b) => ((a.charCodeAt(0) * 31 + state.day * 7) % 13) - ((b.charCodeAt(1) * 17 + state.day * 3) % 13)); return sh.slice(0, 8); };
   function openMarket(tab = "sell") {
     const fish = bagList(x => x.kind === "fish" || x.kind === "food");
     const fishTotal = fish.reduce((a, x) => a + x.price * x.n, 0);
@@ -624,11 +628,43 @@
       html: TownMap.shop({ color: "#fbe3d6", roof: "#9c2f3f", awning: "#9c2f3f", sign: "Le Petit Bistro", emoji: "🕯️", winA: "🍷", winB: "🥖", floors: 1, door: "#5a2a32" }),
       collider: { x: bi.door.x - 90, y: bi.door.y - 100, w: 180, h: 96 }, door: { x: bi.door.x, y: bi.door.y + 34 }, reach: 56,
       prompt: `🕯️ Le Petit Bistro`, onEnter: openBistro });
+    const venue = (k, look, prompt, fn, w = 250) => { const d = TP[k].door; out.push({ id: "b-" + k, x: d.x, y: d.y + 8, w, h: w * 284 / 256, cls: "bld", html: TownMap.shop(look),
+      collider: { x: d.x - w * .45, y: d.y - w * .5, w: w * .9, h: w * .5 - 4 }, door: { x: d.x, y: d.y + 34 }, reach: 58, prompt, onEnter: fn }); };
+    venue("cinema", { color: "#3a2a5a", roof: "#c0392b", awning: "#ffd34f", sign: "Moonbeam Cinema", emoji: "🎬", winA: "🎞️", winB: "🍿", floors: 2, door: "#c0392b" }, "🎬 Moonbeam Cinema", openCinema, 270);
+    venue("library", { color: "#e6edf7", roof: "#4f7fbf", sign: T("Library", "Bibliothèque"), emoji: "📚", floors: 2, style: "hall", door: "#3f5f8f" }, T("📚 Library", "📚 Bibliothèque"), openLibrary, 250);
+    venue("petshop", { color: "#fff1d6", roof: "#f0a43b", awning: "#7ed6a0", sign: "Paws & Whiskers", emoji: "🐾", winA: "🐶", winB: "🐱", floors: 1, door: "#f0a43b" }, "🐾 Paws & Whiskers", () => Pets.openShop(), 250);
     const pier = TP.pier.door;
     out.push({ id: "fish-lake", x: pier.x, y: pier.y + 12, w: 1, h: 1, cls: "ghost", html: "", reach: 70, prompt: T("🎣 Fish at Lake Lumi", "🎣 Pêcher au lac Lumi"), onTap: () => fish("lake") });
     out.push({ id: "fish-pond", x: 1410, y: 1012, w: 1, h: 1, cls: "ghost", html: "", reach: 70, prompt: T("🎣 Fish in the pond", "🎣 Pêcher dans l'étang"), onTap: () => fish("pond") });
     out.push({ id: "market", x: 905, y: 1010, w: 1, h: 1, cls: "ghost", html: "", reach: 70, prompt: T("🧺 Plaza market", "🧺 Marché de la place"), onTap: () => openMarket() });
     return out;
+  }
+  function openCinema() {
+    const pals = state.present.map(npcById).filter(n => n && rel(n.id).aff >= 20);
+    const FILMS = [["🌙", "Moonlight on Lake Lumi", "Clair de lune sur le lac Lumi", "deep"], ["🤖", "Toaster Uprising 3", "La Révolte des grille-pain 3", "funny"], ["💌", "Letters to Nobody", "Lettres à personne", "sweet"], ["🏎️", "Turbo Granny", "Mamie Turbo", "bold"]];
+    const f = FILMS[state.day % FILMS.length];
+    modal(`<div class="shop cinema"><div class="shop-head"><span class="shop-ico">🎬</span><div><h2>Moonbeam Cinema</h2><p class="muted">${T("Now showing", "À l'affiche")}: <b>${f[0]} ${T(f[1], f[2])}</b> · ${T("ticket", "billet")} 8 🌸</p></div></div>
+      <div class="rows"><div class="row"><span class="emo">🍿</span><div class="grow"><b>${T("Watch alone", "Regarder seul·e")}</b><small>${T("A cosy evening", "Une soirée tranquille")}</small></div><button class="btn primary sm" data-film="">8 🌸</button></div>
+      ${pals.map(n => `<div class="row">${bust(n, state.npcLooks[n.id], "happy")}<div class="grow"><b>${T("Invite", "Inviter")} ${esc(n.name)}</b><small>${persLabel(n.id)}</small></div><button class="btn primary sm" data-film="${n.id}" ${rel(n.id).t.film ? "disabled" : ""}>16 🌸</button></div>`).join("")}</div>
+      <button class="btn ghost" data-close>${T("Leave", "Sortir")}</button></div>`, { cls: "sheet" });
+    document.querySelectorAll("[data-film]").forEach(b => b.onclick = () => {
+      const id = b.dataset.film, cost = id ? 16 : 8; if (state.petals < cost) return toast(T("Not enough petals.", "Pas assez de pétales."));
+      state.petals -= cost; closeModal(true);
+      if (!id) { save(); return toast(T(`🍿 You watched ${f[1]}. ${f[0]} Lovely.`, `🍿 Tu as regardé ${f[2]}. ${f[0]} Sympa.`)); }
+      const n = npcById(id), loves = (n.tones[f[3]] ?? 2) >= 4; rel(id).t.film = true;
+      runScene({ npc: n, scene: "cinema", title: `🎬 ${T(f[1], f[2])}`, hangout: true, beats: [
+        { m: "happy", s: T("*The lights dim. You share the popcorn.*", "*Les lumières baissent. Vous partagez le popcorn.*") },
+        { m: loves ? "love" : "meh", s: loves ? T("That was SO good. I'm thinking about it already.", "C'était TROP bien. J'y repense déjà.") : T("Hm. Not really my kind of film… but the company was nice.", "Hm. Pas trop mon genre de film… mais la compagnie était bien.") }],
+        onDone: () => { gain(id, loves ? 6 : 3); save(); } });
+    });
+  }
+  function openLibrary() {
+    const done = state.life.readDay === state.day;
+    modal(`<div class="shop library"><div class="shop-head"><span class="shop-ico">📚</span><div><h2>${T("Petalbrook Library", "Bibliothèque de Petalbrook")}</h2><p class="muted">${T("Noor's quiet kingdom. One book a day teaches you something.", "Le royaume calme de Noor. Un livre par jour t'apprend quelque chose.")}</p></div></div>
+      <div class="rows">${Object.entries(SKILLS).filter(([k]) => k !== "thieving").map(([k, [e, en, fr]]) => `<div class="row"><span class="emo">📖</span><div class="grow"><b>${{ fishing: T("The Patient Angler", "Le Pêcheur patient"), cooking: T("Butter, Mostly", "Du beurre, surtout"), bowling: T("Zen & the Art of the Strike", "Le Zen et l'art du strike") }[k]}</b><small>${e} +15 XP ${T(en, fr)}</small></div>
+        <button class="btn primary sm" data-read="${k}" ${done ? "disabled" : ""}>${done ? T("Tomorrow", "Demain") : T("Read", "Lire")}</button></div>`).join("")}</div>
+      <button class="btn ghost" data-close>${T("Leave", "Sortir")}</button></div>`, { cls: "sheet" });
+    document.querySelectorAll("[data-read]").forEach(b => b.onclick = () => { state.life.readDay = state.day; addXp(b.dataset.read, 15); sfx("paper"); save(); closeModal(true); toast(T("📖 A good read. +15 XP", "📖 Une bonne lecture. +15 XP")); });
   }
   function openBistro() {
     const dating = state.npcs.filter(n => rel(n.id).romance === "dating" || (rel(n.id).spark >= 36 && levelOf(Math.max(0, rel(n.id).aff)) >= 3 && rel(n.id).romance !== "friends"));
@@ -647,7 +683,7 @@
     const pins = [
       ["home", "🏠", typeof homeName === "function" ? homeName() : "Home"], ["cafe", "☕", P.cafe.label], ["boutique", "👗", P.boutique.label], ["hall", "🏛️", P.hall.label],
       ["nest", "🛋️", P.nest.label], ["plaza", "⛲", P.plaza.label], ["park", "🌳", P.park.label], ["station", "🚉", P.station.label],
-      ["bowling", "🎳", "Starlight Lanes"], ["bistro", "🕯️", "Le Petit Bistro"], ["pier", "🎣", T("Lake Lumi pier", "Ponton du lac")], ["market", "🧺", T("Market", "Marché")],
+      ["bowling", "🎳", "Starlight Lanes"], ["cinema", "🎬", "Moonbeam"], ["library", "📚", T("Library", "Bibliothèque")], ["petshop", "🐾", "Paws & Whiskers"], ["bistro", "🕯️", "Le Petit Bistro"], ["pier", "🎣", T("Lake Lumi pier", "Ponton du lac")], ["market", "🧺", T("Market", "Marché")],
     ].filter(([k]) => TP[k]);
     const houses = TownMap.HOUSES.map(h => { const n = npcById(h.owner); return n ? [h.x, h.y, n.emoji, n.name] : null; }).filter(Boolean);
     const people = state.present.map(id => { const n = npcById(id); const sp = state.spots[id]; const c = sp === "plaza" ? TP.plaza.c : sp === "park" ? TP.park.c : sp === "cafe" ? TP.cafe.door : null; return n && c ? [c.x + (rng() - .5) * 90, c.y + (rng() - .5) * 60, n] : null; }).filter(Boolean);
@@ -682,6 +718,8 @@
     const id = el.dataset.id;
     if (a === "bag") { openBag(); return true; }
     if (a === "map") { openMap(); return true; }
+    if (a === "pets") { Pets.openCare(); return true; }
+    if (a === "zoom") { const z = state.zoom === .7 ? 1 : .7; state.zoom = z; save(); if (fx.ow) fx.ow.setZoom(z); return true; }
     if (a === "lgift") { openGift(id); return true; }
     if (a === "ldate") { askOut(id); return true; }
     if (a === "lpick") { rel(id).t.pick = true; save(); pickpocket(id); return true; }

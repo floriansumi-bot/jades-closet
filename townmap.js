@@ -4,7 +4,7 @@
  * (buildings, houses, trees, fences, benches, lamps, parked cars…).
  * app.js turns these into open-world statics; openworld.js runs them. */
 (function () {
-  const W = 2240, H = 2100;
+  const W = 3200, H = 2100;
   const O = "#4a3346";                         // outline
   const st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
   const sh = (c, a) => window.Avatar ? Avatar.shade(c, a) : c;
@@ -16,7 +16,10 @@
     { x: 0, y: 1700, w: W, h: 90, dir: "h" },         // Station Road
     { x: 1010, y: 560, w: 90, h: 630, dir: "v" },     // Park Lane
     { x: 1010, y: 1280, w: 90, h: 420, dir: "v" },
+    { x: 2260, y: 560, w: 90, h: 630, dir: "v" },     // Lumi Lane
+    { x: 2260, y: 1280, w: 90, h: 420, dir: "v" },
   ];
+  const TERRACE = { x: 2960, y: 640, w: 220, h: 500 };   // the empty lot Jade's terrace will take over
   const PLAZA = { x: 500, y: 630, w: 460, h: 500, cx: 730, cy: 880 };
   const PARK = { x: 1140, y: 610, w: 520, h: 560, cx: 1410, cy: 900 };
   const HOMELOT = { x: 40, y: 620, w: 430, h: 540 };
@@ -35,15 +38,22 @@
     bistro:   { door: { x: 1135, y: 440 }, kind: "building" },
     pier:     { door: { x: 1990, y: 905 }, kind: "spot", c: { x: 1990, y: 980 }, r: 220 },
     market:   { door: { x: 905, y: 965 }, kind: "spot", c: { x: 905, y: 935 }, r: 90 },
+    cinema:   { door: { x: 2540, y: 440 }, kind: "building" },
+    library:  { door: { x: 2830, y: 440 }, kind: "building" },
+    petshop:  { door: { x: 3090, y: 440 }, kind: "building" },
+    terrace:  { door: { x: 3070, y: 1000 }, kind: "spot", c: { x: 3070, y: 900 }, r: 180 },
     station:  { door: { x: 1180, y: 1915 }, kind: "spot", c: { x: 1180, y: 1915 }, r: 150 },
   };
   const SPOTS = {
     plaza: [[660, 820], [800, 820], [650, 960], [800, 1080]],
     park: [[1250, 780], [1560, 790], [1300, 1080], [1520, 1070]],
+    lake: [[1830, 1100], [2150, 1100], [1790, 690], [2190, 700]],
+    east: [[2480, 660], [2860, 650], [2420, 1340], [2900, 1330], [2650, 900]],
   };
   const MASCOT_HANGS = [[700, 1090], [1240, 920], [330, 860], [300, 1900], [1460, 1915], [1400, 1090], [760, 700], [160, 880]];
   const ROAM = [[120, 600], [520, 600], [960, 600], [1240, 600], [1600, 600], [140, 1170], [560, 1170], [960, 1170], [1250, 1310], [1600, 1310],
-    [140, 1820], [560, 1820], [950, 1820], [1300, 1830], [1055, 900], [1055, 1450], [730, 1090], [610, 700], [860, 700]];
+    [140, 1820], [560, 1820], [950, 1820], [1300, 1830], [1055, 900], [1055, 1450], [730, 1090], [610, 700], [860, 700],
+    [2305, 700], [2305, 1450], [2600, 600], [2950, 600], [2600, 1320], [3000, 1320], [2600, 1820], [2900, 1820], [1900, 1820]];
 
   /* ---------------- ground ---------------- */
   function ground(weather) {
@@ -104,6 +114,13 @@
       ${Array.from({ length: 9 }, (_, i) => `<line x1="${L.pier[0]}" y1="${L.pierTip + 10 + i * 20}" x2="${L.pier[1]}" y2="${L.pierTip + 10 + i * 20}" stroke="#8a5d3e" stroke-width="2.5"/>`).join("")}
       ${[L.pier[0], L.pier[1]].map(x => `<rect x="${x - 6}" y="${L.pierTip - 4}" width="12" height="20" rx="3" fill="#8a5d3e"/>`).join("")}
       <rect x="1975" y="1090" width="30" height="70" fill="url(#sidewalkV)"/>`;
+    // Lumi Lane district
+    const T = TERRACE;
+    const east = `<rect x="2380" y="620" width="560" height="540" rx="30" fill="url(#lawn)"/>
+      <rect x="2380" y="1310" width="800" height="360" rx="24" fill="url(#lawn)" opacity=".9"/>
+      <rect x="${T.x}" y="${T.y}" width="${T.w}" height="${T.h}" rx="22" fill="#e9dcc3" stroke="#cdb99a" stroke-width="4" stroke-dasharray="16 10"/>
+      <path d="M2400,890 C2560,840 2760,960 2930,880" stroke="#e8d9b5" stroke-width="30" fill="none" stroke-linecap="round"/>
+      <path d="M2400,890 C2560,840 2760,960 2930,880" stroke="url(#gravel)" stroke-width="24" fill="none" stroke-linecap="round"/>`;
     // community garden
     const g = GARDEN;
     const garden = `<rect x="${g.x}" y="${g.y - 16}" width="${g.w + 220}" height="${g.h + 20}" rx="16" fill="url(#lawn)"/>
@@ -111,7 +128,7 @@
         ${[0, 1, 2].map(j => `<path d="M${g.x + 50 + i * 140 + j * 34},${g.y + 50} q-6,-18 0,-30 q6,12 0,30" fill="#6fbf73"/>`).join("")}`).join("")}`;
     // railway + platform
     const rail = `<rect x="0" y="1950" width="${W}" height="100" fill="#b9ab98"/>
-      ${Array.from({ length: 56 }, (_, i) => `<rect x="${i * 30 + 4}" y="1960" width="14" height="80" fill="#8a6a4e"/>`).join("")}
+      ${Array.from({ length: Math.ceil(W / 30) }, (_, i) => `<rect x="${i * 30 + 4}" y="1960" width="14" height="80" fill="#8a6a4e"/>`).join("")}
       <rect x="0" y="1972" width="${W}" height="7" fill="#8f949c"/><rect x="0" y="2020" width="${W}" height="7" fill="#8f949c"/>
       <rect x="700" y="1860" width="900" height="80" fill="url(#sidewalk)" stroke="#bdb5a8" stroke-width="3"/>
       <rect x="700" y="1930" width="900" height="10" fill="#f3d36b"/>`;
@@ -145,7 +162,7 @@
         <radialGradient id="water" cx="45%" cy="40%"><stop offset="0" stop-color="#cdf1ff"/><stop offset=".7" stop-color="#8fd3f2"/><stop offset="1" stop-color="#6cbfe4"/></radialGradient>
       </defs>
       <rect width="${W}" height="${H}" fill="url(#grassTex)"/>
-      ${home}${plaza}${park}${lake}${garden}${rail}${dirt}${roads}${crossings}${flowers}
+      ${home}${plaza}${park}${lake}${east}${garden}${rail}${dirt}${roads}${crossings}${flowers}
     </svg>`;
   }
 
@@ -331,7 +348,7 @@
     add("benchSt2", 1560, 1890, 120, 70, bench("#6c8cff"), rect(1506, 1870, 108, 18));
     // east district
     [[1760, 700, "pine"], [2200, 700, "round"], [1760, 1110, "round"], [2200, 1120, "cherry"], [2210, 330, "round"], [1750, 330, "cherry"],
-      [1950, 1330, "round"], [2200, 1330, "pine"], [2215, 1640, "round"]].forEach(([x, y, k], i) => { const s = .9 + (i % 3) * .08; add("etree" + i, x, y, 140 * s, 170 * s, tree(k, s), circ(x, y - 8, 14)); });
+      [1950, 1330, "round"], [2200, 1330, "pine"]].forEach(([x, y, k], i) => { const s = .9 + (i % 3) * .08; add("etree" + i, x, y, 140 * s, 170 * s, tree(k, s), circ(x, y - 8, 14)); });
     [[1880, 605], [2160, 605], [1880, 1325], [2160, 1325], [1760, 1835], [2120, 1835]].forEach(([x, y], i) => add("elamp" + i, x, y, 40, 140, lamp(), circ(x, y - 4, 6), { cls: "lamp" }));
     add("lakeBench", 1830, 1110, 120, 70, bench(), rect(1776, 1090, 108, 18));
     add("lakeBench2", 2140, 1110, 120, 70, bench("#6c8cff"), rect(2086, 1090, 108, 18));
@@ -339,6 +356,14 @@
     add("sign3", 1790, 1195, 120, 110, signpost("Lake Lumi"), circ(1790, 1191, 6));
     add("hedgeE1", 1820, 625, 180, 60, hedge(180), rect(1730, 605, 180, 16));
     add("hedgeE2", 2130, 625, 180, 60, hedge(180), rect(2040, 605, 180, 16));
+    [[2420, 700, "cherry"], [2920, 700, "round"], [2650, 700, "round"],
+      [2420, 1400, "pine"], [2650, 1400, "cherry"], [2920, 1400, "round"], [3150, 1400, "round"], [2400, 330, "round"], [3180, 1180, "pine"], [2960, 1350, "cherry"]]
+      .forEach(([x, y, k], i) => { const s = .9 + (i % 3) * .08; add("dtree" + i, x, y, 140 * s, 170 * s, tree(k, s), circ(x, y - 8, 14)); });
+    [[2400, 605], [2700, 605], [3000, 605], [2400, 1325], [2700, 1325], [3000, 1325], [2420, 1835], [2700, 1835], [3000, 1835]]
+      .forEach(([x, y], i) => add("dlamp" + i, x, y, 40, 140, lamp(), circ(x, y - 4, 6), { cls: "lamp" }));
+    add("dbench1", 2650, 960, 120, 70, bench("#ff8fbf"), rect(2596, 940, 108, 18));
+    add("dbench2", 2820, 860, 120, 70, bench(), rect(2766, 840, 108, 18));
+    add("sign4", 2380, 1195, 120, 110, signpost("Lumi Lane"), circ(2380, 1191, 6));
     return P;
   }
   const HOUSES = [
@@ -347,12 +372,17 @@
     { id: "h-m3", owner: "m3", x: 1530, y: 1670, color: "#fff0c9", roof: "#ffb13d", door: "#e84a7f", porch: true },
     { id: "h-m2", owner: "m2", x: 1810, y: 1670, color: "#e3e0ff", roof: "#3d3150", door: "#ff5fa2" },
     { id: "h-m5", owner: "m5", x: 2080, y: 1670, color: "#f3e2cf", roof: "#a8683e", door: "#5a9e7a", porch: true },
+    { id: "h-m8", owner: "m8", x: 2520, y: 1160, color: "#d6f5ef", roof: "#2f8f80", door: "#ff6a5a" },
+    { id: "h-m11", owner: "m11", x: 2800, y: 1160, color: "#ece4ff", roof: "#6a4fd0", door: "#ffd34f", porch: true },
+    { id: "h-m9", owner: "m9", x: 2510, y: 1670, color: "#ffe6d6", roof: "#c4553a", door: "#3f7f62", porch: true },
+    { id: "h-m12", owner: "m12", x: 2790, y: 1670, color: "#dde9f2", roof: "#4f6f8a", door: "#a8683e" },
+    { id: "h-m13", owner: "m13", x: 3060, y: 1670, color: "#e6f7dc", roof: "#5aa05e", door: "#ff8fbf", porch: true },
   ];
   const CARS = [
-    { id: "car1", color: "#ff6b6b", path: [[-200, 535], [2440, 535]], speed: 150 },
-    { id: "car2", color: "#6c8cff", path: [[2440, 498], [-200, 498]], speed: 120 },
-    { id: "car3", color: "#ffd34f", path: [[-200, 1255], [2440, 1255]], speed: 135 },
-    { id: "car4", color: "#c9b4ff", path: [[2440, 1736], [-200, 1736]], speed: 110 },
+    { id: "car1", color: "#ff6b6b", path: [[-200, 535], [3400, 535]], speed: 150 },
+    { id: "car2", color: "#6c8cff", path: [[3400, 498], [-200, 498]], speed: 120 },
+    { id: "car3", color: "#ffd34f", path: [[-200, 1255], [3400, 1255]], speed: 135 },
+    { id: "car4", color: "#c9b4ff", path: [[3400, 1736], [-200, 1736]], speed: 110 },
   ];
   // pond, fountain: not walkable
   const COLLIDERS = [{ cx: 730, cy: 880, r: 78 }, { cx: 1410, cy: 900, r: 92, sx: 1.6 },
@@ -367,5 +397,5 @@
       <defs><radialGradient id="fw"><stop offset="0" stop-color="#cdf1ff"/><stop offset="1" stop-color="#7fc8ea"/></radialGradient></defs>`);
   }
 
-  window.TownMap = { LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
+  window.TownMap = { TERRACE, LAKE, W, H, PLACES, SPOTS, MASCOT_HANGS, ROAM, ground, props, HOUSES, CARS, COLLIDERS, shop, house, tentHome, carSVG, fountain, PLAZA, PARK };
 })();

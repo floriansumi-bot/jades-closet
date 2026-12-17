@@ -1292,3 +1292,21 @@ button.bagitem:hover { transform: translateY(-2px); border-color: var(--pink-2);
 .mm-house { font-size: 14px; display: grid; justify-items: center; opacity: .9; } .mm-house small { font-size: 8.5px; font-weight: 800; background: rgba(255,255,255,.8); border-radius: 6px; padding: 0 4px; white-space: nowrap; }
 .mm-npc { width: 18px; height: 18px; border-radius: 50%; background: var(--pc); color: #fff; font-size: 10px; font-weight: 900; display: grid; place-items: center; border: 2px solid #fff; transform: translate(-50%, -50%); }
 .mm-me { font-size: 24px; transform: translate(-50%, -50%); animation: bob 1s ease-in-out infinite; z-index: 4; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+
+.scene-library { --scene-bg: linear-gradient(180deg, #e9e0d0 0%, #d9c8a8 58%, #8a6a4e 58%, #7a5a40 100%); --scene-deco: "📚 🕯️ 📚"; }
+.scene-cinema { --scene-bg: radial-gradient(ellipse at 50% 20%, #5a4a9a, #17122e 70%); --scene-deco: "🎞️ 🍿 🎞️"; }
+.scene-lake { --scene-bg: linear-gradient(180deg, #ffd9b8 0%, #ffe9d6 40%, #5aa9d6 40%, #2c6f9e 100%); --scene-deco: "☁️ 🎣 ☁️"; }
+.actor.pet .fig svg { width: 62px; height: auto; display: block; }
+.actor.pet .fig { transform-origin: 50% 100%; }
+.actor.pet.walking .fig svg { animation: petHop .32s ease-in-out infinite; }
+@keyframes petHop { 50% { transform: translateY(-5px) rotate(-3deg); } }
+.pettag { background: #fff7e0 !important; color: #8a5a2b !important; }
+.pet-thumb { display: grid; place-items: center; background: linear-gradient(180deg, #fff7e0, #ffe9c2); }
+.pet-big svg { width: 180px; height: auto; }
+.pet-mini { width: 64px; flex: none; }
+.petrow { flex-wrap: wrap; } .petbtns { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+.petbtns .btn { flex: 1; }
+.fld { display: grid; gap: 4px; text-align: left; width: 100%; font-weight: 800; font-size: 13px; }
+.fld input { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); font-size: 17px; }
+.r-pet { position: absolute; bottom: 4%; left: calc(18% + var(--i) * 24%); border: 0; background: none; cursor: pointer; z-index: 4; display: grid; justify-items: center; }
+.r-pet span { font-size: 11px; font-weight: 800; background: rgba(255,255,255,.85); border-radius: 99px; padding: 1px 8px; color: var(--ink); }

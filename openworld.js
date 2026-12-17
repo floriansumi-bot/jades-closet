@@ -58,6 +58,13 @@
     pl.el = make("actor player", `<div class="ring"></div><div class="fig">${o.player.html}</div><span class="tag you">⭐ ${o.player.name}</span><div class="bub"></div>`, "player");
     pl.fig = pl.el.querySelector(".fig");
 
+    let pet = null;
+    if (o.pet) {
+      pet = { x: pl.x + 40, y: pl.y + 14, face: 1, id: "pet" };
+      pet.el = make("actor pet", `<div class="fig">${o.pet.html}</div><span class="tag pettag">${o.pet.name}${o.pet.mood ? " " + o.pet.mood : ""}</span><div class="bub"></div>`, "pet");
+      pet.fig = pet.el.querySelector(".fig"); pet.bub = pet.el.querySelector(".bub");
+      pet.el.addEventListener("click", e => { e.stopPropagation(); o.onPet && o.onPet(); });
+    }
     let follower = null;
     if (o.follower) {
       const f = o.follower;
@@ -68,8 +75,8 @@
     }
 
     /* ---------- camera ---------- */
-    let vw = root.clientWidth, vh = root.clientHeight, scale = 1;
-    const fitScale = () => { vw = root.clientWidth; vh = root.clientHeight; scale = clamp(Math.max(vw / 620, vh / 1000), .7, 1.05); };
+    let vw = root.clientWidth, vh = root.clientHeight, scale = 1, zoomMul = o.zoom || 1;
+    const fitScale = () => { vw = root.clientWidth; vh = root.clientHeight; scale = clamp(Math.max(vw / 620, vh / 1000), .7, 1.05) * zoomMul; };
     fitScale();
     const cam = { x: 0, y: 0 };
     const camTarget = () => ({
@@ -240,6 +247,12 @@
         if (w !== follower._w) { follower.el.classList.toggle("walking", w); follower._w = w; }
       }
 
+      if (pet) {
+        const lead = follower || pl, tx = lead.x - pl.face * (follower ? 40 : 52), ty = lead.y + 18, dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
+        const w = d > 14;
+        if (w) { const sp = Math.min(d, (d > 140 ? 380 : 230) * dt); pet.x += dx / d * sp; pet.y += dy / d * sp; if (Math.abs(dx) > 2) pet.face = dx < 0 ? -1 : 1; }
+        if (w !== pet._w) { pet.el.classList.toggle("walking", w); pet._w = w; }
+      }
       // camera
       const t = camTarget();
       cam.x += (t.x - cam.x) * Math.min(1, dt * 6); cam.y += (t.y - cam.y) * Math.min(1, dt * 6);
@@ -247,7 +260,7 @@
 
       // draw
       const place = e => { e.el.style.transform = `translate(${e.x}px, ${e.y}px)`; e.el.style.zIndex = Math.round(e.y) + (e.bubbleUntil > now ? 5000 : 0); e.fig.style.transform = `scaleX(${e.face})`; };
-      place(pl); actors.forEach(place); if (follower) place(follower);
+      place(pl); actors.forEach(place); if (follower) place(follower); if (pet) place(pet);
       actors.forEach(a => { memo[a.id] = { x: a.x, y: a.y }; });
 
       // prompt
@@ -277,6 +290,8 @@
     };
     cur = {
       pop,
+      setZoom(m) { zoomMul = m; fitScale(); },
+      zoom: () => zoomMul,
       destroy() {
         alive = false; cancelAnimationFrame(raf); ro.disconnect();
         window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey);
